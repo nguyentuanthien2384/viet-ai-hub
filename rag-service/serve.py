@@ -40,7 +40,12 @@ def get_services():
             _services = (router, reflection, rag, llm)
         return _services
 
+@app.get('/')
+def root():
+    return jsonify(status='ok', service='rag', message='Viet AI Hub RAG Service is online!')
+
 @app.get('/health')
+@app.get('/api/health')
 def health():
     return jsonify(status='ok', service='rag', configured=all(os.getenv(k) for k in REQUIRED), initialized=_services is not None)
 
