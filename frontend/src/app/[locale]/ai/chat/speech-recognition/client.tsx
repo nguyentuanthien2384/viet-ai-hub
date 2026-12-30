@@ -39,28 +39,30 @@ const SpeechRecognitionClient = () => {
 			const fileReader = new FileReader();
 			fileReader.readAsArrayBuffer(blob);
 			fileReader.onload = () => {
-				const buffer = Buffer.from(new Uint8Array(fileReader.result as ArrayBuffer));
+				const bytes = Array.from(new Uint8Array(fileReader.result as ArrayBuffer));
 				postSpeechToTextApiCall({
 					dataToPost: {
-						buffer,
+						buffer: { type: 'Buffer', data: bytes },
 					},
 				})
 					.then((res) => {
 						if (res?.status === 200) {
 							setAskGptApiStatus(SUCCESSFUL);
 							const result = res?.data as { text: string };
-							setListQuestions((prev) => {
-								return [
-									...prev,
-									{
-										role: ASSISTANT,
-										content: result?.text,
-									},
-								];
-							});
+							if (!stopGeneratingRef.current) {
+								setListQuestions((prev) => {
+									return [
+										...prev,
+										{
+											role: ASSISTANT,
+											content: result?.text,
+										},
+									];
+								});
+							}
 						}
 					})
-					.catch((e) => {
+					.catch(() => {
 						setAskGptApiStatus(FAILED);
 					});
 			};
@@ -99,7 +101,7 @@ const SpeechRecognitionClient = () => {
 					{questions?.map((question, index) => {
 						return (
 							<AIChatItemContainerCommon
-								key={question?.content}
+								key={`${question.role}-${index}`}
 								content={question?.content}
 								userName={question?.role === USER ? 'You' : 'AI'}
 								isAnswer={
@@ -164,6 +166,11 @@ const SpeechRecognitionClient = () => {
 
 	return (
 		<PageWrapper>
+			{askGptApiStatus === FAILED && (
+				<div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
+					Yêu cầu chưa hoàn tất. Kiểm tra kết nối API, cấu hình model hoặc thử lại.
+				</div>
+			)}
 			<Subheader>
 				<SubheaderRight>
 					<Button

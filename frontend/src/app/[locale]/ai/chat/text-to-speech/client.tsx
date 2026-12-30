@@ -42,8 +42,8 @@ const ChatAudioClient = () => {
 			if (question) {
 				formik.resetForm();
 				setAskGptApiStatus(PENDING);
-				setListQuestions([
-					...listQuestions,
+				setListQuestions((prev) => [
+					...prev,
 					{
 						role: USER,
 						content: question,
@@ -56,24 +56,29 @@ const ChatAudioClient = () => {
 				})
 					.then((res) => {
 						if (res?.status === 200) {
-							const response = res?.data as { audio: Buffer };
-							setAskGptApiStatus(SUCCESSFUL);
-							const bufferFromApi: Buffer = response?.audio;
-							const buffer = Buffer.from(bufferFromApi);
-							const blob = new Blob([buffer], { type: 'audio/mp3' });
-							const url = URL.createObjectURL(blob);
-							setListQuestions((prev) => {
-								return [
+							const raw = (res?.data as { audio?: { data?: number[] } | number[] })
+								?.audio;
+							const bytes = Array.isArray(raw) ? raw : raw?.data;
+							if (!Array.isArray(bytes)) {
+								throw new Error('Invalid audio payload');
+							}
+							if (!stopGeneratingRef.current) {
+								const blob = new Blob([new Uint8Array(bytes)], {
+									type: 'audio/mpeg',
+								});
+								const url = URL.createObjectURL(blob);
+								setAskGptApiStatus(SUCCESSFUL);
+								setListQuestions((prev) => [
 									...prev,
 									{
 										role: ASSISTANT,
 										url,
 									},
-								];
-							});
+								]);
+							}
 						}
 					})
-					.catch((e) => {
+					.catch(() => {
 						setAskGptApiStatus(FAILED);
 					});
 			}
@@ -90,7 +95,7 @@ const ChatAudioClient = () => {
 					{questions?.map((question, index) => {
 						return (
 							<AIChatItemContainerCommon
-								key={question?.content}
+								key={`${question.role}-${index}`}
 								content={question?.content}
 								userName={question?.role === USER ? 'You' : 'AI'}
 								isAnswer={
@@ -142,6 +147,11 @@ const ChatAudioClient = () => {
 
 	return (
 		<PageWrapper>
+			{askGptApiStatus === FAILED && (
+				<div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
+					Yêu cầu chưa hoàn tất. Kiểm tra kết nối API, cấu hình model hoặc thử lại.
+				</div>
+			)}
 			<Subheader>
 				<SubheaderRight>
 					<Button

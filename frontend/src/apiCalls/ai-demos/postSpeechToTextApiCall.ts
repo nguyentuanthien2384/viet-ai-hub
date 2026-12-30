@@ -3,7 +3,7 @@ import { AI_DEMOS_URI, HOST } from '@/constant';
 
 export function postSpeechToTextApiCall(data: {
 	dataToPost: {
-		buffer: Buffer;
+		buffer: { type: 'Buffer'; data: number[] } | number[];
 	};
 }) {
 	const { dataToPost } = data;
