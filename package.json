@@ -5,7 +5,7 @@
   "scripts": {
     "setup:js": "npm --prefix backend install && npm --prefix frontend install",
     "dev": "node scripts/dev.mjs",
-    "test": "node --test backend/tests/*.test.js && python scripts/test-rag.py"
+    "test": "npm --prefix backend test && python scripts/test-rag.py"
   },
   "engines": { "node": ">=22" }
 }
