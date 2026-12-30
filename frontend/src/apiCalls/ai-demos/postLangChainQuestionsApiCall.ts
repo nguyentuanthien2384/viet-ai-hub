@@ -1,0 +1,8 @@
+import axios from 'axios';
+import { AI_DEMOS_URI, HOST } from '@/constant';
+
+export function postLangChainQuestionsApiCall(data: {
+	dataToPost: { sessionId: string; message: IChat };
+}) {
+	return axios.post(`${HOST}${AI_DEMOS_URI}/lang-chain-chat`, data.dataToPost);
+}
