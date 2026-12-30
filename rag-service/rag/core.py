@@ -1,5 +1,8 @@
 import pymongo
-from IPython.display import Markdown
+try:
+    from IPython.display import Markdown
+except ImportError:
+    Markdown = str
 import textwrap
 from embeddings import SentenceTransformerEmbedding, EmbeddingConfig
 
@@ -43,8 +46,8 @@ class RAG():
         # Generate embedding for the user query
         query_embedding = self.get_embedding(user_query)
 
-        if query_embedding is None:
-            return "Invalid query or embedding generation failed."
+        if not query_embedding:
+            return []
 
         # Define the vector search pipeline
         vector_search_stage = {
@@ -105,6 +108,7 @@ class RAG():
     def generate_content(self, prompt):
         return self.llm.generate_content(prompt)
 
+    @staticmethod
     def _to_markdown(text):
         text = text.replace('•', '  *')
         return Markdown(textwrap.indent(text, '> ', predicate=lambda _: True))
