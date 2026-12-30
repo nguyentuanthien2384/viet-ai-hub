@@ -52,8 +52,8 @@ const RootLayout = async ({
 	return (
 		<Providers>
 			<html suppressHydrationWarning lang={locale} dir={dir(locale)}>
-				<CrispChat />
 				<body className={poppins.className}>
+					<CrispChat />
 					<div id='root'>
 						<div data-component-name='App' className='flex grow flex-col'>
 							<AsideRouter />

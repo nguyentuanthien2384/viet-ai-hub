@@ -5,6 +5,9 @@ import GoogleProvider from 'next-auth/providers/google';
 import CredentialsProvider from 'next-auth/providers/credentials';
 
 export const authOptions = {
+	secret:
+		process.env.NEXTAUTH_SECRET ||
+		(process.env.NODE_ENV !== 'production' ? 'viet-ai-hub-dev-only-secret' : undefined),
 	// Configure one or more authentication providers
 	pages: {
 		signIn: '/login',
@@ -14,14 +17,22 @@ export const authOptions = {
 		// newUser: '/auth/new-user', // New users will be directed here on first sign in (leave the property out if not of interest)
 	},
 	providers: [
-		GithubProvider({
-			clientId: process.env.GITHUB_ID as string,
-			clientSecret: process.env.GITHUB_SECRET as string,
-		}),
-		GoogleProvider({
-			clientId: process.env.GOOGLE_CLIENT_ID as string,
-			clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-		}),
+		...(process.env.GITHUB_ID && process.env.GITHUB_SECRET
+			? [
+					GithubProvider({
+						clientId: process.env.GITHUB_ID,
+						clientSecret: process.env.GITHUB_SECRET,
+					}),
+				]
+			: []),
+		...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET
+			? [
+					GoogleProvider({
+						clientId: process.env.GOOGLE_CLIENT_ID,
+						clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+					}),
+				]
+			: []),
 		CredentialsProvider({
 			// The name to display on the sign in form (e.g. "Sign in with...")
 			name: 'Credentials',

@@ -20,11 +20,7 @@ type TValues = {
 	password: string;
 };
 
-const LoginPage = ({
-	searchParams,
-}: {
-	searchParams?: Record<'callbackUrl' | 'error', string>;
-}) => {
+const LoginPage = () => {
 	const router = useRouter();
 
 	const [passwordShowStatus, setPasswordShowStatus] = useState<boolean>(false);
@@ -55,7 +51,12 @@ const LoginPage = ({
 			});
 
 			if (!res?.error) {
-				router.push(searchParams?.callbackUrl ?? (process.env.NEXT_PUBLIC_URL as string));
+				const rawCallback =
+					typeof window !== 'undefined'
+						? new URLSearchParams(window.location.search).get('callbackUrl')
+						: null;
+				const target = rawCallback && rawCallback.startsWith('/') ? rawCallback : '/';
+				router.push(target);
 			}
 
 			// onLogin(values.username, values.password)
