@@ -1,0 +1,115 @@
+# =============================================================================
+# Viet AI Hub — Monorepo .gitignore (Node.js / Next.js / Python / AI & RAG)
+# =============================================================================
+
+# --- Dependencies & Virtual Environments ---
+**/node_modules/
+**/.pnp
+**/.pnp.*
+**/.yarn/*
+!**/.yarn/patches
+!**/.yarn/plugins
+!**/.yarn/releases
+!**/.yarn/sdks
+!**/.yarn/versions
+**/.venv/
+**/venv/
+**/ENV/
+
+# --- Build Outputs & Framework Caches (Next.js / TypeScript / Node) ---
+**/.next/
+**/out/
+**/build/
+**/dist/
+**/.turbo/
+**/.swc/
+**/.vercel/
+**/.cache/
+**/.parcel-cache/
+**/.eslintcache
+**/*.tsbuildinfo
+**/next-env.d.ts
+
+# --- Python Bytecode, Packaging & Tool Caches ---
+**/__pycache__/
+**/*.py[cod]
+**/*$py.class
+**/*.so
+**/*.pyd
+**/*.egg-info/
+**/.eggs/
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.tox/
+**/.nox/
+**/.ipynb_checkpoints/
+
+# --- AI / ML Model Weights, Local Caches & Vector Stores ---
+**/hf_cache/
+**/fastembed_cache/
+**/huggingface/
+**/model_cache/
+**/chroma_db/
+**/qdrant_storage/
+**/*.safetensors
+**/*.onnx
+**/*.gguf
+**/*.pt
+**/*.pth
+**/*.bin
+**/*.h5
+**/*.pkl
+**/*.joblib
+**/*.sqlite
+**/*.sqlite3
+
+# --- Testing & Coverage ---
+**/coverage/
+**/htmlcov/
+**/.coverage
+**/.coverage.*
+**/.nyc_output/
+
+# --- Environment Variables, Secrets & Certificates ---
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.sample
+**/*.pem
+**/*.key
+**/*.crt
+**/*.p12
+
+# --- Logs & Runtime Temp Files ---
+**/*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+**/pids
+**/*.pid
+**/*.seed
+**/*.pid.lock
+**/tmp/
+**/temp/
+**/uploads/
+
+# --- OS & Editor / IDE Files ---
+**/.DS_Store
+**/.AppleDouble
+**/.LSOverride
+**/._*
+**/Thumbs.db
+**/ehthumbs.db
+**/Desktop.ini
+$RECYCLE.BIN/
+**/.idea/
+**/.vscode/*
+!**/.vscode/extensions.json
+!**/.vscode/settings.json
+!**/.vscode/launch.json
+**/*.swp
+**/*.swo
+*~

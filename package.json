@@ -1,0 +1,11 @@
+{
+  "name": "protonx-ai-platform",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "setup:js": "npm --prefix backend install && npm --prefix frontend install",
+    "dev": "node scripts/dev.mjs",
+    "test": "node --test backend/tests/*.test.js && python scripts/test-rag.py"
+  },
+  "engines": { "node": ">=22" }
+}
