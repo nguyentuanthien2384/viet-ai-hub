@@ -1,0 +1,10 @@
+Flask>=3.0,<4
+python-dotenv>=1,<2
+pymongo>=4.7,<5
+sentence-transformers>=3,<6
+google-genai>=1,<4
+flask-cors>=4,<7
+pydantic>=2,<3
+openai>=1.35,<3
+numpy>=1.26,<3
+IPython>=8,<10
