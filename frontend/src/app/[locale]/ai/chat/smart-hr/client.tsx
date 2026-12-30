@@ -42,8 +42,8 @@ const SmartHrClient = () => {
 			if (question) {
 				formik.resetForm();
 				setAskGptApiStatus(PENDING);
-				setListQuestions([
-					...listQuestions,
+				setListQuestions((prev) => [
+					...prev,
 					{
 						role: USER,
 						content: question,
@@ -89,7 +89,7 @@ const SmartHrClient = () => {
 					{questions?.map((question, index) => {
 						return (
 							<AIChatItemContainerCommon
-								key={question?.content}
+								key={`${question.role}-${index}`}
 								content={question?.content}
 								userName={question?.role === USER ? 'You' : 'AI'}
 								isAnswer={
@@ -140,6 +140,11 @@ const SmartHrClient = () => {
 
 	return (
 		<PageWrapper>
+			{askGptApiStatus === FAILED && (
+				<div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
+					Yêu cầu chưa hoàn tất. Kiểm tra kết nối API, cấu hình model hoặc thử lại.
+				</div>
+			)}
 			<Subheader>
 				<SubheaderRight>
 					<Button

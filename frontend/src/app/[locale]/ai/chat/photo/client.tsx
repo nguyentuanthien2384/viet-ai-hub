@@ -60,15 +60,17 @@ const ChatPhotoClient = () => {
 					.then((res) => {
 						if (res?.status === 200) {
 							setAskGptApiStatus(SUCCESSFUL);
-							setListQuestions((prev) => {
-								return [
-									...prev,
-									{
-										role: ASSISTANT,
-										base64: res?.data?.b64_json,
-									} as IChatImage,
-								];
-							});
+							if (!stopGeneratingRef.current) {
+								setListQuestions((prev) => {
+									return [
+										...prev,
+										{
+											role: ASSISTANT,
+											base64: res?.data?.b64_json,
+										} as IChatImage,
+									];
+								});
+							}
 						}
 					})
 					.catch((e) => {
@@ -86,8 +88,8 @@ const ChatPhotoClient = () => {
 			if (question) {
 				formik.resetForm();
 				setAskGptApiStatus(PENDING);
-				setListQuestions([
-					...listQuestions,
+				setListQuestions((prev) => [
+					...prev,
 					{
 						role: USER,
 						content: question,
@@ -142,7 +144,7 @@ const ChatPhotoClient = () => {
 					{questions?.map((question, index) => {
 						return (
 							<AIChatItemContainerCommon
-								key={question?.content}
+								key={`${question.role}-${index}`}
 								content={question?.content}
 								userName={question?.role === USER ? 'You' : 'AI'}
 								isAnswer={
@@ -235,6 +237,11 @@ const ChatPhotoClient = () => {
 
 	return (
 		<PageWrapper>
+			{askGptApiStatus === FAILED && (
+				<div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
+					Yêu cầu chưa hoàn tất. Kiểm tra kết nối API, cấu hình model hoặc thử lại.
+				</div>
+			)}
 			<Subheader>
 				<SubheaderRight>
 					<Button

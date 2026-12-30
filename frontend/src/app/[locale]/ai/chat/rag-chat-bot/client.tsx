@@ -46,29 +46,30 @@ const ChatBotClient = () => {
 			if (question) {
 				formik.resetForm();
 				setAskGptApiStatus(PENDING);
-				setListQuestions([
+				const nextMessages = [
 					...listQuestions,
 					{
 						role: USER,
 						parts: [
 							{
 								text: question,
-							}
+							},
+						],
+					},
+				];
+				setListQuestions((prev) => [
+					...prev,
+					{
+						role: USER,
+						parts: [
+							{
+								text: question,
+							},
 						],
 					},
 				]);
 				postRAGQuestionsApiCall({
-					dataToPost: [
-						...listQuestions,
-						{
-							role: USER,
-							parts: [
-								{
-									text: question,
-								}
-							],
-						},
-					],
+					dataToPost: nextMessages,
 				})
 					.then((res) => {
 						if (res?.status === 200) {
@@ -97,7 +98,7 @@ const ChatBotClient = () => {
 					{questions?.map((question, index) => {
 						return (
 							<AIChatItemContainerCommon
-								key={question?.parts?.[0].text}
+								key={`${question.role}-${index}`}
 								content={question?.parts?.[0].text}
 								userName={question?.role === USER ? 'You' : 'AI'}
 								isAnswer={question?.role === "model" || question?.role === "model"}

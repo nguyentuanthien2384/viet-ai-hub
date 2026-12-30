@@ -237,6 +237,11 @@ const ChatPhotoClient = () => {
 
     return (
         <PageWrapper>
+            {askGptApiStatus === FAILED && (
+                <div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
+                    Yêu cầu chưa hoàn tất. Kiểm tra kết nối API hoặc thử lại.
+                </div>
+            )}
             <Container className='flex shrink-0 grow basis-auto flex-col pb-0'>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', height: '60vh' }}>
                     <div style={{ border: '1px solid black' }}>
@@ -265,7 +270,7 @@ const ChatPhotoClient = () => {
                 <div>
                     <Button
                         style={{ marginTop: '20px' }}
-                        icon='save'
+                        icon='HeroSparkles'
                         variant='solid'
                         onClick={sendImageToAPI}
                     >

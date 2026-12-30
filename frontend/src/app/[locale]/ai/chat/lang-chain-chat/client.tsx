@@ -42,8 +42,8 @@ const ChatContainer = ({ sessionId }) => {
 			if (question) {
 				formik.resetForm();
 				setAskGptApiStatus(PENDING);
-				setListQuestions([
-					...listQuestions,
+				setListQuestions((prev) => [
+					...prev,
 					{
 						role: USER,
 						content: question,
@@ -89,7 +89,7 @@ const ChatContainer = ({ sessionId }) => {
                     {questions?.map((question, index) => {
                         return (
                             <AIChatItemContainerCommon
-                                key={question?.content}
+                                key={`${question.role}-${index}`}
                                 content={question?.content}
                                 userName={question?.role === USER ? 'You' : 'AI'}
                                 isAnswer={question?.role === SYSTEM || question?.role === ASSISTANT}
@@ -132,6 +132,11 @@ const ChatContainer = ({ sessionId }) => {
 
     return (
         <Container className='flex shrink-0 grow basis-auto flex-col pb-0'>
+            {askGptApiStatus === FAILED && (
+                <div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
+                    Yêu cầu chưa hoàn tất. Kiểm tra kết nối API, cấu hình model hoặc thử lại.
+                </div>
+            )}
             {generateChat(listQuestions)}
             <AIChatInputContainerCommon>
                 <FieldWrap
