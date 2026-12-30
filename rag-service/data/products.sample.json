@@ -1,0 +1,5 @@
+[
+  {"sku":"DEMO-001","title":"Điện thoại Demo A 128GB","current_price":"4.990.000 đ","color_options":["Đen","Xanh"],"product_promotion":"Không có khuyến mãi trong dữ liệu mẫu"},
+  {"sku":"DEMO-002","title":"Điện thoại Demo B 256GB","current_price":"8.490.000 đ","color_options":["Trắng","Đen"],"product_promotion":"Dữ liệu giả lập để kiểm thử, không phải ưu đãi thực tế"},
+  {"sku":"DEMO-003","title":"Điện thoại Demo C 512GB","current_price":"12.990.000 đ","color_options":["Xám"],"product_promotion":"Dữ liệu giả lập để kiểm thử"}
+]
