@@ -1,7 +1,7 @@
 import axios from 'axios';
 import { AI_DEMOS_URI, HOST } from '@/constant';
 
-export function sketchToImageApiCall(data) {
+export function sketchToImageApiCall(data: { dataToPost: Record<string, unknown> }) {
     const { dataToPost } = data;
     return axios({
         method: 'post',

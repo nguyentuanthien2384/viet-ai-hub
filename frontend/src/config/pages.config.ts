@@ -491,13 +491,13 @@ export const componentsPages = {
 			},
 			richTextPage: {
 				id: 'richTextPage',
-				to: '/integrated/slate-react',
+				to: '/integrated/rich-text',
 				text: 'Rich Text',
 				icon: 'HeroBars3BottomLeft',
 			},
 			reactSelectPage: {
 				id: 'reactSelectPage',
-				to: '/integrated/react-select',
+				to: '/integrated/select-react',
 				text: 'React Select',
 				icon: 'HeroQueueList',
 			},

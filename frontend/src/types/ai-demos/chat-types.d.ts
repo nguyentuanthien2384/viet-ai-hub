@@ -4,7 +4,7 @@ interface IChat {
 }
 
 interface ChatPart {
-	text: String
+	text: string;
 }
 
 interface GoogleChat {

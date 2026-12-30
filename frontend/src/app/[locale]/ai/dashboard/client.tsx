@@ -10,6 +10,7 @@ import Input from '@/components/form/Input';
 import AIChatContainerCommon from '@/app/[locale]/ai/_common/AIChatContainer.common';
 import classNames from 'classnames';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { appPages } from '@/config/pages.config';
 import Card, { CardBody } from '@/components/ui/Card';
 import Icon from '@/components/icon/Icon';
@@ -17,6 +18,7 @@ import AIChatInputContainerCommon from '@/app/[locale]/ai/_common/AIChatInputCon
 import AiSubheaderPartial from '../_partial/AiSubheader.partial';
 
 const AiDashboardClient = () => {
+	const router = useRouter();
 	const formik = useFormik({
 		onSubmit(): void | Promise<never> {
 			return undefined;
@@ -25,6 +27,10 @@ const AiDashboardClient = () => {
 			textField: '',
 		},
 	});
+
+	const navigateToChatBot = () => {
+		router.push(appPages.aiAppPages.subPages.chatPages.subPages.chatBotPage.to);
+	};
 
 	return (
 		<PageWrapper>
@@ -166,7 +172,8 @@ const AiDashboardClient = () => {
 									className='ms-2'
 									variant='solid'
 									rounded='rounded'
-									icon='HeroPaperAirplane'>
+									icon='HeroPaperAirplane'
+									onClick={navigateToChatBot}>
 									Send
 								</Button>
 							) : (
@@ -174,6 +181,12 @@ const AiDashboardClient = () => {
 									className='ms-2'
 									icon='HeroMicrophone'
 									aria-label='Speaking'
+									onClick={() =>
+										router.push(
+											appPages.aiAppPages.subPages.chatPages.subPages
+												.speechRecognitionPage.to,
+										)
+									}
 								/>
 							)
 						}>
@@ -183,6 +196,11 @@ const AiDashboardClient = () => {
 							placeholder='Ask something'
 							onChange={formik.handleChange}
 							value={formik.values.textField}
+							onKeyDown={(e) => {
+								if (e.key === 'Enter' && !e.shiftKey && formik.values.textField) {
+									navigateToChatBot();
+								}
+							}}
 						/>
 					</FieldWrap>
 				</AIChatInputContainerCommon>
