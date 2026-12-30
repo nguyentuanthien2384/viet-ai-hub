@@ -1,4 +1,6 @@
 import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import compression from 'compression';
 import cors from 'cors';
@@ -12,5 +14,10 @@ app.get('/', (_req, res) => res.send('ProtonX AI API is online!'));
 app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'backend', configured: Boolean(process.env.OPENAI_TOKEN) }));
 app.use('/ai-demos', aiDemoController);
 app.use((err, _req, res, _next) => res.status(err.status || 500).json({ error: 'Request failed' }));
-const port = Number(process.env.PORT || 5001);
-app.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`AI backend listening on port ${port}`));
+
+if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
+    const port = Number(process.env.PORT || 5001);
+    app.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`AI backend listening on port ${port}`));
+}
+
+export default app;
