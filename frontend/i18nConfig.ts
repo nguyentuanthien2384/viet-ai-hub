@@ -1,8 +1,8 @@
 import { Config } from 'next-i18n-router/dist/types';
 
 const i18nConfig: Config = {
-	locales: ['en', 'es', 'ar', 'tr'],
-	defaultLocale: 'en',
+	locales: ['vi', 'en'],
+	defaultLocale: 'vi',
 	localeDetector: false,
 };
 

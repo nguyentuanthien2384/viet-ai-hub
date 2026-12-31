@@ -3,8 +3,10 @@
 import React, { useContext } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
+import { useCurrentLocale } from 'next-i18n-router/client';
 import { TLang } from '@/types/lang.type';
 import { ThemeContext } from '@/context/themeContext';
+import purePathnameUtil from '@/utils/purePathname.util';
 import dayjs from 'dayjs';
 import Dropdown, {
 	DropdownItem,
@@ -20,62 +22,41 @@ const LanguageSelectorPartial = () => {
 	const { setLanguage, setDir } = useContext(ThemeContext);
 
 	const { i18n } = useTranslation();
-	const currentLocale = i18n.language;
+	const currentLocale = (useCurrentLocale(i18nConfig) || i18nConfig.defaultLocale) as TLang;
 	const router = useRouter();
 	const currentPathname = usePathname();
 
 	const handleChange = (newLocale: TLang) => {
-		// set cookie for next-i18n-router
+		if (newLocale === currentLocale) return;
+
+		// Set cookie for next-i18n-router
 		const days = 30;
 		const date = new Date();
 		date.setTime(date.getTime() + days * 24 * 60 * 60 * 1000);
 		const expires = `; expires=${date.toUTCString()}`;
 		document.cookie = `NEXT_LOCALE=${newLocale};expires=${expires};path=/`;
 
-		// redirect to the new locale path
-		if (currentLocale === i18nConfig.defaultLocale && !i18nConfig.prefixDefault) {
-			i18n.changeLanguage(newLocale)
-				.then(() => {
-					localStorage.setItem('fyr_language', newLocale);
-					localStorage.setItem('fyr_dir', i18n.dir());
-				})
-				.then(() => {
-					setLanguage(newLocale);
-					setDir(i18n.dir());
-				})
-				.then(() => {
-					// Changing the global locale doesn't affect existing instances.
-					// more information: https://day.js.org/docs/en/i18n/changing-locale
-					// If you want the current instances to change instantly: dayjs().locale(i18n.language)
-					dayjs.locale(newLocale);
-				})
-				.then(() => {
-					router.push(`/${newLocale}${currentPathname}`);
-				})
-				.catch(() => {});
-		} else {
-			i18n.changeLanguage(newLocale)
-				.then(() => {
-					localStorage.setItem('fyr_language', newLocale);
-					localStorage.setItem('fyr_dir', i18n.dir());
-				})
-				.then(() => {
-					setLanguage(newLocale);
-					setDir(i18n.dir());
-				})
-				.then(() => {
-					// Changing the global locale doesn't affect existing instances.
-					// more information: https://day.js.org/docs/en/i18n/changing-locale
-					// If you want the current instances to change instantly: dayjs().locale(i18n.language)
-					dayjs.locale(newLocale);
-				})
-				.then(() => {
-					router.push(currentPathname.replace(`/${currentLocale}`, `/${newLocale}`));
-				})
-				.catch(() => {});
-		}
+		const purePath = purePathnameUtil(currentPathname);
+		const targetPath =
+			newLocale === i18nConfig.defaultLocale && !i18nConfig.prefixDefault
+				? purePath
+				: purePath === '/'
+					? `/${newLocale}`
+					: `/${newLocale}${purePath}`;
 
-		router.refresh();
+		i18n.changeLanguage(newLocale)
+			.then(() => {
+				localStorage.setItem('fyr_language', newLocale);
+				localStorage.setItem('fyr_dir', i18n.dir(newLocale));
+				setLanguage(newLocale);
+				setDir(i18n.dir(newLocale));
+				dayjs.locale(newLocale);
+			})
+			.catch(() => {})
+			.finally(() => {
+				router.push(targetPath);
+				router.refresh();
+			});
 	};
 
 	const langArray = Object.values(LANG);
@@ -90,7 +71,6 @@ const LanguageSelectorPartial = () => {
 					<DropdownItem
 						isActive={currentLocale === item.lng}
 						key={item.lng}
-						// onClick={() => setLanguage(item.lng)}
 						onClick={() => handleChange(item.lng)}>
 						<Icon icon={item.icon} size='text-2xl' className='ltr:mr-2 rtl:ml-2' />
 						{item.text}

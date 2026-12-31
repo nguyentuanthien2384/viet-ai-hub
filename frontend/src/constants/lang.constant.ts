@@ -9,25 +9,15 @@ export type ILang = {
 };
 
 const LANG: ILang = {
+	vi: {
+		text: 'Tiếng Việt',
+		lng: 'vi',
+		icon: 'CustomVietnam',
+	},
 	en: {
 		text: 'English',
 		lng: 'en',
 		icon: 'CustomUsa',
-	},
-	es: {
-		text: 'Spanish',
-		lng: 'es',
-		icon: 'CustomSpain',
-	},
-	ar: {
-		text: 'عربي',
-		lng: 'ar',
-		icon: 'CustomSaudiArabia',
-	},
-	tr: {
-		text: 'Türkçe',
-		lng: 'tr',
-		icon: 'CustomTurkey',
 	},
 };
 

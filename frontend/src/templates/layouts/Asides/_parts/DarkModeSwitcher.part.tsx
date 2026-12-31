@@ -78,7 +78,7 @@ const DarkModeSwitcherPart = () => {
 	return (
 		<TranslationsProvider
 			namespaces={i18nNamespaces}
-			locale={locale || 'en'}
+			locale={locale || i18nConfig.defaultLocale}
 			fallback={
 				<div className='flex h-12 w-full overflow-hidden rounded-full bg-zinc-100 p-2 text-sm dark:bg-zinc-950' />
 			}>

@@ -531,7 +531,7 @@ const Nav: FC<INavProps> = (props) => {
 	const locale = useCurrentLocale(i18nConfig);
 
 	return (
-		<TranslationsProvider namespaces={i18nNamespaces} locale={locale || 'en'}>
+		<TranslationsProvider namespaces={i18nNamespaces} locale={locale || i18nConfig.defaultLocale}>
 			<nav data-component-name='Nav' className={classNames(className)} {...rest}>
 				<ul>{children}</ul>
 			</nav>

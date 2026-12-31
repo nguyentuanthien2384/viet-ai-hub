@@ -1,1 +1,1 @@
-export type TLang = 'en' | 'es' | 'ar' | 'tr';
+export type TLang = 'vi' | 'en';
