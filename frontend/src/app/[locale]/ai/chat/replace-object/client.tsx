@@ -1,325 +1,305 @@
 'use client';
 
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
-import { useFormik } from 'formik';
 import Container from '@/components/layouts/Container/Container';
-import AIChatContainerCommon from '@/app/[locale]/ai/_common/AIChatContainer.common';
-import AIChatItemContainerCommon from '@/app/[locale]/ai/_common/AIChatItemContainer.common';
+import Card, { CardBody, CardHeader, CardHeaderChild, CardTitle } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
-import LoaderDotsCommon from '@/components/LoaderDots.common';
-import AIChatInputContainerCommon from '@/app/[locale]/ai/_common/AIChatInputContainer.common';
-import FieldWrap from '@/components/form/FieldWrap';
 import Input from '@/components/form/Input';
-import { ASSISTANT, CREATED, FAILED, PENDING, SUCCESSFUL, SYSTEM, USER } from '@/constant';
-import Subheader, { SubheaderRight } from '@/components/layouts/Subheader/Subheader';
+import LoaderDotsCommon from '@/components/LoaderDots.common';
+import { CREATED, FAILED, PENDING, SUCCESSFUL } from '@/constant';
 import { replaceObjectApiCall } from '@/apiCalls/ai-demos/replaceObjectApiCall';
+import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
+import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
 import Image from 'next/image';
 
-const ChatPhotoClient = () => {
-    const canvasRef = useRef<HTMLCanvasElement>(null);
-    const hiddenCanvasRef = useRef<HTMLCanvasElement>(null);
-    const contextRef = useRef<CanvasRenderingContext2D | null>(null);
-    const hiddenContextRef = useRef<CanvasRenderingContext2D | null>(null);
-    const [isDrawing, setIsDrawing] = useState(false);
-    const [generatedImage, setGeneratedImage] = useState<string | null>(null);
-    const [lineWidth, setLineWidth] = useState(30); // State for line width
-    const [prompt, setPrompt] = useState(""); // State for prompt
+const ReplaceObjectClient = () => {
+	const canvasRef = useRef<HTMLCanvasElement>(null);
+	const hiddenCanvasRef = useRef<HTMLCanvasElement>(null);
+	const contextRef = useRef<CanvasRenderingContext2D | null>(null);
+	const hiddenContextRef = useRef<CanvasRenderingContext2D | null>(null);
+	const fileInputRef = useRef<HTMLInputElement>(null);
 
-    useEffect(() => {
-        const canvas = canvasRef.current;
-        const hiddenCanvas = hiddenCanvasRef.current;
-        if (canvas && hiddenCanvas) {
-            const parent = canvas.parentElement;
-            if (parent) {
-                const style = getComputedStyle(parent);
-                const width = parseInt(style.width, 10);
-                const height = parseInt(style.height, 10);
+	const [isDrawing, setIsDrawing] = useState(false);
+	const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+	const [lineWidth, setLineWidth] = useState(28);
+	const [prompt, setPrompt] = useState('');
+	const [apiStatus, setApiStatus] = useState(CREATED);
+	const [errorMessage, setErrorMessage] = useState('');
 
-                const scale = window.devicePixelRatio || 1;
-                canvas.width = width * scale;
-                canvas.height = height * scale;
-                canvas.style.width = `${width}px`;
-                canvas.style.height = `${height}px`;
+	useEffect(() => {
+		const canvas = canvasRef.current;
+		const hiddenCanvas = hiddenCanvasRef.current;
+		if (!canvas || !hiddenCanvas || !canvas.parentElement) return;
 
-                hiddenCanvas.width = width * scale;
-                hiddenCanvas.height = height * scale;
-                hiddenCanvas.style.width = `${width}px`;
-                hiddenCanvas.style.height = `${height}px`;
+		const rect = canvas.parentElement.getBoundingClientRect();
+		const width = Math.max(Math.floor(rect.width), 320);
+		const height = 420;
+		const scale = window.devicePixelRatio || 1;
 
-                const context = canvas.getContext('2d');
-                const hiddenContext = hiddenCanvas.getContext('2d');
-                if (context && hiddenContext) {
-                    context.scale(scale, scale);
-                    context.lineCap = 'round'; // Set line cap to round
-                    context.lineJoin = 'round'; // Set line join to round
-                    context.strokeStyle = 'white'; // Set stroke color to white
-                    context.lineWidth = lineWidth; // Set initial line width
-                    context.fillStyle = '#D3D3D3'; // Set background to light grey
-                    context.fillRect(0, 0, canvas.width / scale, canvas.height / scale); // Fill canvas with light grey background
-                    contextRef.current = context;
+		canvas.width = width * scale;
+		canvas.height = height * scale;
+		canvas.style.width = `${width}px`;
+		canvas.style.height = `${height}px`;
 
-                    hiddenContext.scale(scale, scale);
-                    hiddenContext.lineCap = 'round'; // Set line cap to round
-                    hiddenContext.lineJoin = 'round'; // Set line join to round
-                    hiddenContext.strokeStyle = 'white'; // Set stroke color to white
-                    hiddenContext.lineWidth = lineWidth; // Set initial line width
-                    hiddenContext.fillStyle = 'black'; // Set background to black
-                    hiddenContext.fillRect(0, 0, hiddenCanvas.width / scale, hiddenCanvas.height / scale); // Fill canvas with black background
-                    hiddenContextRef.current = hiddenContext;
-                }
-            }
-        }
-    }, [lineWidth]); // Add lineWidth to dependency array
+		hiddenCanvas.width = width * scale;
+		hiddenCanvas.height = height * scale;
 
+		const ctx = canvas.getContext('2d');
+		const hiddenCtx = hiddenCanvas.getContext('2d');
+		if (!ctx || !hiddenCtx) return;
 
-    const startDrawing = (event) => {
-        const { offsetX, offsetY } = event.nativeEvent;
-        contextRef.current?.beginPath();
-        contextRef.current?.moveTo(offsetX, offsetY);
+		ctx.scale(scale, scale);
+		ctx.lineCap = 'round';
+		ctx.lineJoin = 'round';
+		ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+		ctx.lineWidth = lineWidth;
+		ctx.fillStyle = '#e4e4e7';
+		ctx.fillRect(0, 0, width, height);
+		contextRef.current = ctx;
 
-        hiddenContextRef.current?.beginPath();
-        hiddenContextRef.current?.moveTo(offsetX, offsetY);
+		hiddenCtx.scale(scale, scale);
+		hiddenCtx.lineCap = 'round';
+		hiddenCtx.lineJoin = 'round';
+		hiddenCtx.strokeStyle = '#ffffff';
+		hiddenCtx.lineWidth = lineWidth;
+		hiddenCtx.fillStyle = '#000000';
+		hiddenCtx.fillRect(0, 0, width, height);
+		hiddenContextRef.current = hiddenCtx;
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
 
-        setIsDrawing(true);
-    };
+	const startDrawing = (event: React.MouseEvent<HTMLCanvasElement>) => {
+		const { offsetX, offsetY } = event.nativeEvent;
+		if (!contextRef.current || !hiddenContextRef.current) return;
+		contextRef.current.lineWidth = lineWidth;
+		hiddenContextRef.current.lineWidth = lineWidth;
+		contextRef.current.beginPath();
+		contextRef.current.moveTo(offsetX, offsetY);
+		hiddenContextRef.current.beginPath();
+		hiddenContextRef.current.moveTo(offsetX, offsetY);
+		setIsDrawing(true);
+	};
 
-    const finishDrawing = () => {
-        contextRef.current?.closePath();
-        hiddenContextRef.current?.closePath();
-        setIsDrawing(false);
-    };
+	const finishDrawing = () => {
+		contextRef.current?.closePath();
+		hiddenContextRef.current?.closePath();
+		setIsDrawing(false);
+	};
 
-    const draw = (event) => {
-        if (!isDrawing) return;
-        const { offsetX, offsetY } = event.nativeEvent;
-        contextRef.current.globalCompositeOperation = 'source-over'; // Draw over the existing image
-        contextRef.current?.lineTo(offsetX, offsetY);
-        contextRef.current?.stroke();
+	const draw = (event: React.MouseEvent<HTMLCanvasElement>) => {
+		if (!isDrawing || !contextRef.current || !hiddenContextRef.current) return;
+		const { offsetX, offsetY } = event.nativeEvent;
+		contextRef.current.lineTo(offsetX, offsetY);
+		contextRef.current.stroke();
+		hiddenContextRef.current.lineTo(offsetX, offsetY);
+		hiddenContextRef.current.stroke();
+	};
 
-        hiddenContextRef.current.globalCompositeOperation = 'source-over'; // Draw white lines on black background
-        hiddenContextRef.current?.lineTo(offsetX, offsetY);
-        hiddenContextRef.current?.stroke();
-    };
+	const clearCanvas = () => {
+		const canvas = canvasRef.current;
+		const hiddenCanvas = hiddenCanvasRef.current;
+		const ctx = contextRef.current;
+		const hiddenCtx = hiddenContextRef.current;
+		if (!canvas || !hiddenCanvas || !ctx || !hiddenCtx) return;
+		const scale = window.devicePixelRatio || 1;
+		ctx.fillStyle = '#e4e4e7';
+		ctx.fillRect(0, 0, canvas.width / scale, canvas.height / scale);
+		hiddenCtx.fillStyle = '#000000';
+		hiddenCtx.fillRect(0, 0, hiddenCanvas.width / scale, hiddenCanvas.height / scale);
+		setGeneratedImage(null);
+		setApiStatus(CREATED);
+		setErrorMessage('');
+	};
 
-    const clearCanvas = () => {
-        const canvas = canvasRef.current;
-        const context = contextRef.current;
-        const hiddenCanvas = hiddenCanvasRef.current;
-        const hiddenContext = hiddenContextRef.current;
-        if (canvas && context && hiddenCanvas && hiddenContext) {
-            context.clearRect(0, 0, canvas.width, canvas.height);
-            context.fillStyle = '#D3D3D3'; // Set background to light grey
-            context.fillRect(0, 0, canvas.width / (window.devicePixelRatio || 1), canvas.height / (window.devicePixelRatio || 1)); // Fill canvas with light grey background
-            
-            hiddenContext.clearRect(0, 0, hiddenCanvas.width, hiddenCanvas.height);
-            hiddenContext.fillStyle = 'black'; // Set background to black
-            hiddenContext.fillRect(0, 0, hiddenCanvas.width / (window.devicePixelRatio || 1), hiddenCanvas.height / (window.devicePixelRatio || 1)); // Fill canvas with black background
-        }
-    };
+	const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+		const file = event.target.files?.[0];
+		const canvas = canvasRef.current;
+		const ctx = contextRef.current;
+		if (!file || !canvas || !ctx) return;
 
-    const canvasToBlob = (canvas) => {
-        if (canvas) {
-            return new Promise((resolve) => {
-                canvas.toBlob((blob) => {
-                    resolve(blob);
-                }, 'image/png'); // Use PNG format to preserve transparency
-            });
-        }
-    };
+		const reader = new FileReader();
+		reader.onload = (ev) => {
+			const result = ev.target?.result;
+			if (typeof result !== 'string') return;
+			const img = new window.Image();
+			img.onload = () => {
+				const scale = window.devicePixelRatio || 1;
+				ctx.clearRect(0, 0, canvas.width / scale, canvas.height / scale);
+				ctx.drawImage(img, 0, 0, canvas.width / scale, canvas.height / scale);
+			};
+			img.src = result;
+		};
+		reader.readAsDataURL(file);
+	};
 
-    const saveImage = async () => {
-        const hiddenCanvas = hiddenCanvasRef.current;
-        const blob = await canvasToBlob(hiddenCanvas);
-        if (blob) {
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'canvas-mask.png';
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            URL.revokeObjectURL(url);
-        }
-    };
+	const sendImageToAPI = async () => {
+		if (!canvasRef.current || !hiddenCanvasRef.current) return;
+		if (!prompt.trim()) {
+			setErrorMessage('Vui lòng nhập mô tả vật thể muốn thay thế.');
+			setApiStatus(FAILED);
+			return;
+		}
+		const base64Original = canvasRef.current.toDataURL('image/png').split(',')[1];
+		const base64Masked = hiddenCanvasRef.current.toDataURL('image/png').split(',')[1];
 
-    const [askGptApiStatus, setAskGptApiStatus] = useState(CREATED);
-    const stopGeneratingRef = useRef(false);
+		setErrorMessage('');
+		setApiStatus(PENDING);
+		try {
+			const response = await replaceObjectApiCall({
+				dataToPost: {
+					base64Original,
+					base64Masked,
+					prompt: prompt.trim(),
+				},
+			});
+			const data = response.data as { b64_json?: string; image?: string };
+			const img = data?.b64_json || data?.image;
+			if (!img) throw new Error('Backend không trả về dữ liệu ảnh.');
+			setGeneratedImage(img);
+			setApiStatus(SUCCESSFUL);
+		} catch (error) {
+			const err = error as { response?: { data?: { error?: string } }; message?: string };
+			setErrorMessage(
+				err?.response?.data?.error ||
+					err?.message ||
+					'Chưa thể thay thế vật thể. Vui lòng thử lại.',
+			);
+			setApiStatus(FAILED);
+		}
+	};
 
-    const formik = useFormik({
-        onSubmit(): void | Promise<never> {
-            return undefined;
-        },
-        initialValues: {
-            textField: '',
-        },
-    });
+	return (
+		<PageWrapper>
+			<AiPageHeader moduleId='replace-object' onReset={clearCanvas} resetLabel='Xoá vùng tô' />
+			{apiStatus === FAILED && (
+				<AiErrorAlert
+					message={errorMessage}
+					service='backend'
+					onDismiss={() => setApiStatus(CREATED)}
+				/>
+			)}
+			<Container className='space-y-4 py-4'>
+				<div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
+					<Card className='border border-zinc-200 dark:border-zinc-800'>
+						<CardHeader className='border-b border-zinc-200 dark:border-zinc-800'>
+							<CardHeaderChild>
+								<CardTitle className='text-sm'>Ảnh gốc &amp; tô vùng Mask</CardTitle>
+							</CardHeaderChild>
+							<CardHeaderChild>
+								<label className='flex items-center gap-2 text-xs text-zinc-500'>
+									Cỡ cọ: {lineWidth}px
+									<input
+										type='range'
+										min={5}
+										max={60}
+										value={lineWidth}
+										onChange={(e) => setLineWidth(Number(e.target.value))}
+										className='w-24 accent-blue-600'
+									/>
+								</label>
+							</CardHeaderChild>
+						</CardHeader>
+						<CardBody>
+							<div className='overflow-hidden rounded-xl border border-zinc-300 bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800'>
+								<canvas
+									ref={canvasRef}
+									onMouseDown={startDrawing}
+									onMouseUp={finishDrawing}
+									onMouseLeave={finishDrawing}
+									onMouseMove={draw}
+									className='block cursor-crosshair'
+								/>
+								<canvas ref={hiddenCanvasRef} className='hidden' />
+							</div>
+						</CardBody>
+					</Card>
 
-    const canvasToBase64 = (canvas): string | undefined => {
-        if (canvas) {
-            return canvas.toDataURL('image/png').split(',')[1]; // Convert canvas to base64 and remove the prefix
-        }
-    };
+					<Card className='border border-zinc-200 dark:border-zinc-800'>
+						<CardHeader className='border-b border-zinc-200 dark:border-zinc-800'>
+							<CardHeaderChild>
+								<CardTitle className='text-sm'>Kết quả chỉnh sửa</CardTitle>
+							</CardHeaderChild>
+							{generatedImage && (
+								<CardHeaderChild>
+									<Button
+										size='sm'
+										variant='outline'
+										color='zinc'
+										icon='HeroArrowDownTray'
+										onClick={() => {
+											const link = document.createElement('a');
+											link.href = `data:image/png;base64,${generatedImage}`;
+											link.download = 'viet-ai-hub-edited.png';
+											link.click();
+										}}>
+										Tải xuống
+									</Button>
+								</CardHeaderChild>
+							)}
+						</CardHeader>
+						<CardBody className='flex min-h-[420px] items-center justify-center'>
+							{apiStatus === PENDING ? (
+								<div className='flex flex-col items-center gap-2 text-sm text-zinc-500'>
+									<LoaderDotsCommon />
+									<span>Đang chỉnh sửa vùng ảnh...</span>
+								</div>
+							) : generatedImage ? (
+								<Image
+									src={`data:image/png;base64,${generatedImage}`}
+									alt='Kết quả thay thế vật thể'
+									width={512}
+									height={512}
+									className='max-h-[420px] w-auto rounded-xl border border-zinc-200 object-contain dark:border-zinc-800'
+								/>
+							) : (
+								<p className='text-sm text-zinc-500'>
+									Tải ảnh lên, tô vùng cần thay thế rồi nhập mô tả ở thanh bên dưới.
+								</p>
+							)}
+						</CardBody>
+					</Card>
+				</div>
 
-    const sendImageToAPI = async () => {
-        const visibleCanvas = canvasRef.current;
-        const hiddenCanvas = hiddenCanvasRef.current;
-        const base64OriginalImage = canvasToBase64(visibleCanvas);
-        const base64MaskedImage = canvasToBase64(hiddenCanvas);
-
-        if (base64OriginalImage && base64MaskedImage) {
-            setAskGptApiStatus(PENDING);
-            try {
-                const response = await replaceObjectApiCall({
-                    dataToPost: {
-                        base64Original: base64OriginalImage,
-                        base64Masked: base64MaskedImage,
-                        prompt: prompt // Include the prompt
-                    },
-                });
-                const imageKey = response.data.image; // Adjust according to the actual response structure
-                setGeneratedImage(imageKey);
-                setAskGptApiStatus(SUCCESSFUL);
-            } catch (error) {
-                setAskGptApiStatus(FAILED);
-            }
-        }
-    };
-
-    const handleDownloadImage = (base64: string) => {
-        try {
-            const link = document.createElement('a');
-            link.href = `data:image/jpeg;base64,${base64}`;
-            link.download = 'image.jpg';
-            link.click();
-        } catch (e) {
-            // FIXME
-        }
-    };
-
-    const loadImageToCanvas = (file) => {
-        const canvas = canvasRef.current;
-        const context = contextRef.current;
-        const reader = new FileReader();
-    
-        reader.onload = (event) => {
-            const image = new window.Image(); // Use window.Image to ensure it references the global Image constructor
-            image.src = event.target.result;
-            image.onload = () => {
-                context?.clearRect(0, 0, canvas.width, canvas.height); // Clear the canvas
-                context?.drawImage(image, 0, 0, canvas.width / (window.devicePixelRatio || 1), canvas.height / (window.devicePixelRatio || 1)); // Draw the image
-            };
-        };
-        reader.readAsDataURL(file);
-    };
-
-    // Event handler for file input change
-    const handleFileChange = (event) => {
-        const file = event.target.files[0];
-        if (file) {
-            loadImageToCanvas(file);
-        }
-    };
-
-    const handleLineWidthChange = (event) => {
-        setLineWidth(event.target.value);
-        if (contextRef.current) {
-            contextRef.current.lineWidth = event.target.value; // Update line width in context
-        }
-        if (hiddenContextRef.current) {
-            hiddenContextRef.current.lineWidth = event.target.value; // Update line width in hidden context
-        }
-    };
-
-    const handlePromptChange = (event) => {
-        setPrompt(event.target.value); // Update the prompt state
-    };
-
-    return (
-        <PageWrapper>
-            {askGptApiStatus === FAILED && (
-                <div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
-                    Yêu cầu chưa hoàn tất. Kiểm tra kết nối API hoặc thử lại.
-                </div>
-            )}
-            <Container className='flex shrink-0 grow basis-auto flex-col pb-0'>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', height: '60vh' }}>
-                    <div style={{ border: '1px solid black' }}>
-                        <canvas
-                            ref={canvasRef}
-                            onMouseDown={startDrawing}
-                            onMouseUp={finishDrawing}
-                            onMouseMove={draw}
-                            style={{ width: '100%', height: '100%' }}
-                        />
-                        <canvas
-                            ref={hiddenCanvasRef}
-                            style={{ display: 'none' }}
-                        />
-                    </div>
-                    <div style={{ border: '1px solid black', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                        {generatedImage ? (
-                            <div style={{ width: '100%' }}>
-                                <Image src={`data:image/jpeg;base64,${generatedImage}`} alt="Generated from canvas" width={700} height={700} />
-                            </div>
-                        ) : (
-                            <p>{askGptApiStatus === PENDING ? 'Generating...' : 'No image generated'}</p>
-                        )}
-                    </div>
-                </div>
-                <div>
-                    <Button
-                        style={{ marginTop: '20px' }}
-                        icon='HeroSparkles'
-                        variant='solid'
-                        onClick={sendImageToAPI}
-                    >
-                        {askGptApiStatus === PENDING ? 'Generating...' : 'Generate'}
-                    </Button>
-                    <Button
-                        style={{ marginTop: '20px', marginLeft: '10px' }}
-                        color='red'
-                        variant='solid'
-                        onClick={clearCanvas}
-                    >
-                        Clear Canvas
-                    </Button>
-                    <Button
-                        style={{ marginTop: '20px', marginLeft: '10px' }}
-                        color='red'
-                        variant='solid'
-                        onClick={saveImage}
-                    >
-                        Save Masked Image
-                    </Button>
-                    <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleFileChange}
-                        style={{ marginTop: '20px', marginLeft: '10px' }}
-                    />
-                    <input
-                        type="text"
-                        placeholder="Enter prompt"
-                        value={prompt}
-                        onChange={handlePromptChange}
-                        style={{ marginTop: '20px', marginLeft: '10px' }}
-                    />
-                </div>
-                <label style={{ marginTop: '20px', marginLeft: '10px' }}>
-                    Line Width:
-                    <input
-                        type="range"
-                        min="1"
-                        max="50"
-                        value={lineWidth}
-                        onChange={handleLineWidthChange}
-                        style={{ marginLeft: '10px' }}
-                    />
-                </label>
-            </Container>
-        </PageWrapper>
-    );
+				<Card className='border border-zinc-200 dark:border-zinc-800'>
+					<CardBody className='flex flex-wrap items-center gap-3'>
+						<input
+							ref={fileInputRef}
+							type='file'
+							accept='image/*'
+							onChange={handleFileChange}
+							className='hidden'
+						/>
+						<Button
+							variant='outline'
+							color='zinc'
+							icon='HeroCloudArrowUp'
+							onClick={() => fileInputRef.current?.click()}>
+							Tải ảnh lên
+						</Button>
+						<div className='min-w-[220px] grow'>
+							<Input
+								name='prompt'
+								placeholder='Nhập mô tả vật thể thay thế (ví dụ: thay cốc cà phê bằng chậu cây nhỏ)...'
+								value={prompt}
+								onChange={(e) => setPrompt(e.target.value)}
+							/>
+						</div>
+						<Button
+							variant='solid'
+							icon='HeroSparkles'
+							isDisable={apiStatus === PENDING}
+							onClick={sendImageToAPI}>
+							{apiStatus === PENDING ? 'Đang xử lý...' : 'Thay thế vật thể'}
+						</Button>
+						<Button variant='outline' color='red' icon='HeroTrash' onClick={clearCanvas}>
+							Xoá
+						</Button>
+					</CardBody>
+				</Card>
+			</Container>
+		</PageWrapper>
+	);
 };
 
-export default ChatPhotoClient;
+export default ReplaceObjectClient;
