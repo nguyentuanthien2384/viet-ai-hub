@@ -2,7 +2,7 @@
 
 import { RefObject, useEffect, useLayoutEffect, useState } from 'react';
 
-const useDomRect = (ref: RefObject<HTMLElement>): [DOMRect | null] => {
+const useDomRect = (ref: RefObject<HTMLElement | null>): [DOMRect | null] => {
 	const [domRect, setDomRect] = useState<DOMRect | null>(null);
 
 	useLayoutEffect(() => {

@@ -1,13 +1,20 @@
 'use client';
 
 import React, { FC, useState } from 'react';
-import { Prism } from 'react-syntax-highlighter';
-import { oneDark, oneLight } from 'react-syntax-highlighter/dist/esm/styles/prism';
+import dynamic from 'next/dynamic';
 import ReactMarkdown, { Options } from 'react-markdown';
 import classNames from 'classnames';
 import Mounted from '@/components/Mounted';
-import useDarkMode from '../hooks/useDarkMode';
 import Button from './ui/Button';
+
+const CodeBlockHighlighter = dynamic(() => import('./CodeBlockHighlighter'), {
+	ssr: false,
+	loading: () => (
+		<code className='block overflow-x-auto p-3 font-mono text-sm opacity-75'>
+			Đang tải mã nguồn...
+		</code>
+	),
+});
 
 interface IMdViewerProps extends Partial<Options> {
 	mdFile: string;
@@ -18,12 +25,9 @@ const MdViewer: FC<IMdViewerProps> = (props) => {
 
 	const content = mdFile;
 
-	const { isDarkTheme } = useDarkMode();
-
 	const [copyOk, setCopyOk] = useState(false);
 	const handleClick = () => {
 		navigator.clipboard
-			// eslint-disable-next-line @typescript-eslint/no-unsafe-argument,@typescript-eslint/no-unsafe-member-access,react/prop-types
 			.writeText(String(content).replace(/```[^]*?\n/g, ''))
 			.then(() => {})
 			.catch(() => {});
@@ -49,23 +53,13 @@ const MdViewer: FC<IMdViewerProps> = (props) => {
 				<ReactMarkdown
 					className={classes}
 					components={{
-						// pre: CopyButton,
 						// eslint-disable-next-line react/no-unstable-nested-components
 						code({ node, className, children, ...rest }) {
 							const match = /language-(\w+)/.exec(className || '');
 							return match ? (
-								<Prism
-									// eslint-disable-next-line react/no-children-prop
-									children={String(children).replace(/\n$/, '')}
-									// @ts-ignore
-									// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-									style={isDarkTheme ? oneDark : oneLight}
-									customStyle={{
-										background: 'transparent',
-									}}
+								<CodeBlockHighlighter
 									language={match[1]}
-									// eslint-disable-next-line react/jsx-props-no-spreading
-									{...rest}
+									code={String(children).replace(/\n$/, '')}
 								/>
 							) : (
 								<code className={classNames(className, classes)} {...rest}>

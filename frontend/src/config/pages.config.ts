@@ -1,9 +1,3 @@
-import categoriesDb from '../mocks/db/categories.db';
-import productsDb from '../mocks/db/products.db';
-import usersDb from '../mocks/db/users.db';
-import rolesDb from '../mocks/db/roles.db';
-import projectsDb from '../mocks/db/projects.db';
-
 export const examplePages = {
 	examplesPage: {
 		id: 'examplesPage',
@@ -140,8 +134,8 @@ export const appPages = {
 					},
 					editPage: {
 						id: 'productPage',
-						to: `/sales/product/${productsDb[0].id}`,
-						text: `Product #${productsDb[0].id}`,
+						to: '/sales/product/1',
+						text: 'Product #1',
 						icon: 'HeroTicket',
 					},
 					editPageLink: {
@@ -164,8 +158,8 @@ export const appPages = {
 					},
 					editPage: {
 						id: 'productPage',
-						to: `/sales/category/${categoriesDb[0].id}`,
-						text: `Category #${categoriesDb[0].id}`,
+						to: '/sales/category/technology',
+						text: 'Category #technology',
 						icon: 'HeroStop',
 					},
 					editPageLink: {
@@ -202,8 +196,8 @@ export const appPages = {
 					},
 					editPage: {
 						id: 'customerPage',
-						to: `/crm/customer/${usersDb[0].id}`,
-						text: `Customer @${usersDb[0].id}`,
+						to: '/crm/customer/1',
+						text: 'Customer @1',
 						icon: 'HeroUser',
 					},
 					editPageLink: {
@@ -226,8 +220,8 @@ export const appPages = {
 					},
 					editPage: {
 						id: 'customerPage',
-						to: `/crm/role/${rolesDb[0].id}`,
-						text: `Role @${rolesDb[0].id}`,
+						to: '/crm/role/admin',
+						text: 'Role @admin',
 						icon: 'HeroShieldExclamation',
 					},
 					editPageLink: {
@@ -252,8 +246,8 @@ export const appPages = {
 			},
 			projectBoardPage: {
 				id: 'projectBoardPage',
-				to: `/project/board/${projectsDb[0].id}`,
-				text: `Board ${projectsDb[0].name}`,
+				to: '/project/board/1',
+				text: 'Board More Apps',
 				icon: 'HeroQrCode',
 			},
 			projectBoardPageLink: {
