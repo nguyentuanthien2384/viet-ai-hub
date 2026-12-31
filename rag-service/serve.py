@@ -47,7 +47,14 @@ def root():
 @app.get('/health')
 @app.get('/api/health')
 def health():
-    return jsonify(status='ok', service='rag', configured=all(os.getenv(k) for k in REQUIRED), initialized=_services is not None)
+    missing = [k for k in REQUIRED if not os.getenv(k)]
+    return jsonify(
+        status='ok',
+        service='rag',
+        configured=len(missing) == 0,
+        missing=missing,
+        initialized=_services is not None,
+    )
 
 @app.post('/api/search')
 def handle_query():

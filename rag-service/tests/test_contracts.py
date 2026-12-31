@@ -59,6 +59,7 @@ class SemanticRouterAndServerTest(unittest.TestCase):
                 self.assertEqual(body['status'], 'ok')
                 self.assertEqual(body['service'], 'rag')
                 self.assertFalse(body['configured'])
+                self.assertEqual(set(body['missing']), set(serve.REQUIRED))
 
             self.assertEqual(client.post('/api/search', json=[]).status_code, 400)
             self.assertEqual(
