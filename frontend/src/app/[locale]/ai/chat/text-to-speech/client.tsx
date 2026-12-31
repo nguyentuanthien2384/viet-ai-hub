@@ -12,199 +12,151 @@ import AIChatInputContainerCommon from '@/app/[locale]/ai/_common/AIChatInputCon
 import FieldWrap from '@/components/form/FieldWrap';
 import Input from '@/components/form/Input';
 import { ASSISTANT, CREATED, FAILED, PENDING, SUCCESSFUL, SYSTEM, USER } from '@/constant';
-import Subheader, { SubheaderRight } from '@/components/layouts/Subheader/Subheader';
 import { generateAudioApiCall } from '@/apiCalls/ai-demos/generateAudioApiCall';
+import { getAiModuleById } from '@/config/aiCatalog.config';
+import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
+import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
+import AiPromptSuggestions from '@/app/[locale]/ai/_common/AiPromptSuggestions.common';
 import WaveSurferPlayer from '@/components/WaveSurferPlayer';
 
-const ChatAudioClient = () => {
-	const [listQuestions, setListQuestions] = useState([
-		{
-			role: SYSTEM,
-			content: 'How would you like me to help you?',
-		},
-	] as IChatAudio[]);
+const INITIAL_MESSAGES: IChatAudio[] = [
+	{
+		role: SYSTEM,
+		content: 'Nhập đoạn văn bản bạn muốn chuyển thành giọng nói tự nhiên (MP3).',
+	},
+];
 
+const ChatAudioClient = () => {
+	const mod = getAiModuleById('text-to-speech');
+	const [listQuestions, setListQuestions] = useState<IChatAudio[]>(INITIAL_MESSAGES);
 	const [askGptApiStatus, setAskGptApiStatus] = useState(CREATED);
+	const [errorMessage, setErrorMessage] = useState('');
 	const stopGeneratingRef = useRef(false);
 
 	const formik = useFormik({
-		onSubmit(): void | Promise<never> {
-			return undefined;
-		},
+		onSubmit: () => undefined,
 		initialValues: {
 			textField: '',
 		},
 	});
 
 	const sendQuestionOnClick = (question: string) => {
-		try {
-			stopGeneratingRef.current = false;
-			if (question) {
-				formik.resetForm();
-				setAskGptApiStatus(PENDING);
-				setListQuestions((prev) => [
-					...prev,
-					{
-						role: USER,
-						content: question,
-					},
-				]);
-				generateAudioApiCall({
-					dataToPost: {
-						question,
-					},
-				})
-					.then((res) => {
-						if (res?.status === 200) {
-							const raw = (res?.data as { audio?: { data?: number[] } | number[] })
-								?.audio;
-							const bytes = Array.isArray(raw) ? raw : raw?.data;
-							if (!Array.isArray(bytes)) {
-								throw new Error('Invalid audio payload');
-							}
-							if (!stopGeneratingRef.current) {
-								const blob = new Blob([new Uint8Array(bytes)], {
-									type: 'audio/mpeg',
-								});
-								const url = URL.createObjectURL(blob);
-								setAskGptApiStatus(SUCCESSFUL);
-								setListQuestions((prev) => [
-									...prev,
-									{
-										role: ASSISTANT,
-										url,
-									},
-								]);
-							}
-						}
-					})
-					.catch(() => {
-						setAskGptApiStatus(FAILED);
-					});
-			}
-		} catch {
-			// FIXME
-		}
+		const trimmed = question.trim();
+		if (!trimmed) return;
+
+		stopGeneratingRef.current = false;
+		setErrorMessage('');
+		formik.resetForm();
+		setAskGptApiStatus(PENDING);
+		setListQuestions((prev) => [...prev, { role: USER, content: trimmed }]);
+
+		generateAudioApiCall({
+			dataToPost: { question: trimmed },
+		})
+			.then((res) => {
+				if (res?.status === 200) {
+					const raw = (res?.data as { audio?: { data?: number[] } | number[] })?.audio;
+					const bytes = Array.isArray(raw) ? raw : raw?.data;
+					if (!Array.isArray(bytes)) {
+						throw new Error('Dữ liệu âm thanh trả về không hợp lệ.');
+					}
+					if (!stopGeneratingRef.current) {
+						const blob = new Blob([new Uint8Array(bytes)], { type: 'audio/mpeg' });
+						const url = URL.createObjectURL(blob);
+						setAskGptApiStatus(SUCCESSFUL);
+						setListQuestions((prev) => [...prev, { role: ASSISTANT, url }]);
+					}
+				}
+			})
+			.catch((e: { response?: { data?: { error?: string } }; message?: string }) => {
+				setErrorMessage(
+					e?.response?.data?.error ||
+						e?.message ||
+						'Yêu cầu chuyển giọng nói chưa hoàn tất. Kiểm tra API key hoặc thử lại.',
+				);
+				setAskGptApiStatus(FAILED);
+			});
 	};
 
-	const generateChat = (questions: IChatAudio[]) => {
-		let content = <div />;
-		if (questions && questions?.length > 0) {
-			content = (
-				<AIChatContainerCommon>
-					{questions?.map((question, index) => {
-						return (
-							<AIChatItemContainerCommon
-								key={`${question.role}-${index}`}
-								content={question?.content}
-								userName={question?.role === USER ? 'You' : 'AI'}
-								isAnswer={
-									question?.role === SYSTEM || question?.role === ASSISTANT
-								}>
-								{question?.url && (
-									<div className='grid grid-cols-12 gap-4'>
-										<div className='col-span-12 lg:col-span-8'>
-											<WaveSurferPlayer url={question?.url} container='div' />
-										</div>
-									</div>
-								)}
-							</AIChatItemContainerCommon>
-						);
-					})}
-					{askGptApiStatus === PENDING && !stopGeneratingRef.current && (
-						<AIChatItemContainerCommon isAnswer>
-							<div className='grid grid-cols-12 items-center'>
-								<div className='col-auto flex'>
-									<LoaderDotsCommon />
-								</div>
-								<div className='col-auto flex'>
-									<Button
-										className='whitespace-nowrap !px-0'
-										size='xs'
-										color='red'
-										onClick={() => {
-											stopGeneratingRef.current = true;
-											setAskGptApiStatus(FAILED);
-										}}
-										icon='HeroStop'>
-										Stop Generating
-									</Button>
-								</div>
-							</div>
-						</AIChatItemContainerCommon>
-					)}
-				</AIChatContainerCommon>
-			);
-		}
-		return content;
+	const handleReset = () => {
+		stopGeneratingRef.current = true;
+		setListQuestions(INITIAL_MESSAGES);
+		setAskGptApiStatus(CREATED);
+		setErrorMessage('');
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e?.key === 'Enter' && !e?.shiftKey && formik.values?.textField) {
-			sendQuestionOnClick(formik.values?.textField);
+		if (e.key === 'Enter' && !e.shiftKey && formik.values.textField.trim()) {
+			e.preventDefault();
+			sendQuestionOnClick(formik.values.textField);
 		}
 	};
 
 	return (
 		<PageWrapper>
+			<AiPageHeader moduleId='text-to-speech' onReset={handleReset} resetLabel='Phiên mới' />
 			{askGptApiStatus === FAILED && (
-				<div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
-					Yêu cầu chưa hoàn tất. Kiểm tra kết nối API, cấu hình model hoặc thử lại.
-				</div>
+				<AiErrorAlert
+					message={errorMessage}
+					service='backend'
+					onDismiss={() => setAskGptApiStatus(CREATED)}
+				/>
 			)}
-			<Subheader>
-				<SubheaderRight>
-					<Button
-						variant='solid'
-						onClick={() =>
-							setListQuestions([
-								{
-									role: SYSTEM,
-									content: 'How would you like me to help you?',
-								},
-							])
-						}
-						icon='HeroPlus'>
-						New Chat
-					</Button>
-				</SubheaderRight>
-			</Subheader>
 			<Container className='flex shrink-0 grow basis-auto flex-col pb-0'>
-				{generateChat(listQuestions)}
-				<AIChatInputContainerCommon>
-					<FieldWrap
-						firstSuffix={
-							<Button
-								icon='HeroPlus'
-								variant={formik.values?.textField ? 'default' : 'solid'}
-								rounded='rounded'
-								className='me-2'
-								aria-label='Upload file'
-							/>
-						}
-						lastSuffix={
-							formik.values?.textField ? (
+				<AIChatContainerCommon>
+					{listQuestions.map((question, index) => (
+						<AIChatItemContainerCommon
+							key={`${question.role}-${index}`}
+							content={question?.content}
+							userName={question?.role === USER ? 'Bạn' : 'TTS AI'}
+							isAnswer={question?.role === SYSTEM || question?.role === ASSISTANT}>
+							{question?.url && (
+								<div className='max-w-xl'>
+									<WaveSurferPlayer url={question.url} container='div' />
+								</div>
+							)}
+						</AIChatItemContainerCommon>
+					))}
+					{askGptApiStatus === PENDING && !stopGeneratingRef.current && (
+						<AIChatItemContainerCommon isAnswer>
+							<div className='flex items-center gap-3'>
+								<LoaderDotsCommon />
 								<Button
-									className='ms-2'
-									variant='solid'
-									onClick={() => sendQuestionOnClick(formik.values?.textField)}
-									rounded='rounded'
-									icon='HeroPaperAirplane'>
-									Send
+									size='xs'
+									color='red'
+									icon='HeroStop'
+									onClick={() => {
+										stopGeneratingRef.current = true;
+										setAskGptApiStatus(CREATED);
+									}}>
+									Dừng tạo
 								</Button>
-							) : (
-								<Button
-									className='ms-2'
-									icon='HeroMicrophone'
-									aria-label='Speaking'
-								/>
-							)
+							</div>
+						</AIChatItemContainerCommon>
+					)}
+				</AIChatContainerCommon>
+				<AIChatInputContainerCommon>
+					<AiPromptSuggestions
+						prompts={mod?.starterPrompts}
+						onSelect={(prompt) => sendQuestionOnClick(prompt)}
+					/>
+					<FieldWrap
+						lastSuffix={
+							<Button
+								className='ms-2'
+								variant='solid'
+								isDisable={!formik.values.textField.trim() || askGptApiStatus === PENDING}
+								onClick={() => sendQuestionOnClick(formik.values.textField)}
+								rounded='rounded'
+								icon='HeroMusicalNote'>
+								Đọc văn bản
+							</Button>
 						}>
 						<Input
 							id='textField'
 							name='textField'
 							dimension='xl'
-							placeholder='Ask something'
+							placeholder='Nhập nội dung cần chuyển thành giọng nói...'
 							onChange={formik.handleChange}
 							value={formik.values.textField}
 							onKeyDown={handleKeyDown}
