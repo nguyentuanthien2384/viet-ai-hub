@@ -9,7 +9,11 @@ if (!existsSync(venv)) { console.error('Create rag-service/.venv first; see READ
 for (const [dir, entry] of [['backend','express'],['frontend','next']]) {
  if (!existsSync(path.join(root,dir,'node_modules',entry))) { console.error(`Install ${dir} dependencies first (npm run setup:js).`); process.exit(1); }
 }
-const tasks = [[process.execPath,['--watch','app.js'],'backend'],[venv,['serve.py'],'rag-service'],[process.execPath,['node_modules/next/dist/bin/next','dev'],'frontend']];
+const tasks = [
+ [process.execPath,['--watch-path=app.js','--watch-path=openai-client.js','--watch-path=utils.js','--watch-path=controllers','app.js'],'backend'],
+ [venv,['serve.py'],'rag-service'],
+ [process.execPath,['node_modules/next/dist/bin/next','dev','--turbopack'],'frontend']
+];
 const children=[]; let stopping=false;
 function stop(code=0) { if(stopping)return; stopping=true; process.exitCode=code; for(const c of children) if(!c.killed)c.kill(); }
 for(const [cmd,args,dir] of tasks) {

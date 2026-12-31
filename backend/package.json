@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node app.js",
-    "dev": "node --watch app.js",
+    "dev": "node --watch-path=app.js --watch-path=openai-client.js --watch-path=utils.js --watch-path=controllers app.js",
     "test": "node --test"
   },
   "engines": {
