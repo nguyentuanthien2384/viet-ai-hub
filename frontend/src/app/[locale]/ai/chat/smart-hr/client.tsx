@@ -12,187 +12,154 @@ import AIChatInputContainerCommon from '@/app/[locale]/ai/_common/AIChatInputCon
 import FieldWrap from '@/components/form/FieldWrap';
 import Input from '@/components/form/Input';
 import { ASSISTANT, CREATED, FAILED, PENDING, SUCCESSFUL, SYSTEM, USER } from '@/constant';
-import Subheader, { SubheaderRight } from '@/components/layouts/Subheader/Subheader';
 import { postSmartHrApiCall } from '@/apiCalls/ai-demos/postSmartHrApiCall';
+import { getAiModuleById } from '@/config/aiCatalog.config';
+import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
+import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
+import AiPromptSuggestions from '@/app/[locale]/ai/_common/AiPromptSuggestions.common';
 import JdPreviewCommon from '../../_common/jds/JdPreview.common';
 
-const SmartHrClient = () => {
-	const [listQuestions, setListQuestions] = useState([
-		{
-			role: SYSTEM,
-			content: 'Give me the title of a job, and I will write the job description.',
-		},
-	] as IChatSmartHr[]);
+const INITIAL_MESSAGES: IChatSmartHr[] = [
+	{
+		role: SYSTEM,
+		content:
+			'Nhập tên vị trí tuyển dụng (ví dụ: Kỹ sư AI, Product Manager), tôi sẽ soạn 2 phương án Mô tả công việc (JD) chuẩn Markdown.',
+	},
+];
 
+const SmartHrClient = () => {
+	const mod = getAiModuleById('smart-hr');
+	const [listQuestions, setListQuestions] = useState<IChatSmartHr[]>(INITIAL_MESSAGES);
 	const [askGptApiStatus, setAskGptApiStatus] = useState(CREATED);
+	const [errorMessage, setErrorMessage] = useState('');
 	const stopGeneratingRef = useRef(false);
 
 	const formik = useFormik({
-		onSubmit(): void | Promise<never> {
-			return undefined;
-		},
+		onSubmit: () => undefined,
 		initialValues: {
 			textField: '',
 		},
 	});
 
 	const sendQuestionOnClick = (question: string) => {
-		try {
-			stopGeneratingRef.current = false;
-			if (question) {
-				formik.resetForm();
-				setAskGptApiStatus(PENDING);
-				setListQuestions((prev) => [
-					...prev,
-					{
-						role: USER,
-						content: question,
-					},
-				]);
-				postSmartHrApiCall({
-					dataToPost: {
-						title: question,
-						lang: 'vi',
-					},
-				})
-					.then((res) => {
-						if (res?.status === 200) {
-							setAskGptApiStatus(SUCCESSFUL);
-							const data = res?.data as {
-								generated_sequences: IJd[];
-							};
-							if (!stopGeneratingRef.current) {
-								setListQuestions((prev) => {
-									const newQuestion = {
-										role: ASSISTANT,
-										generated_sequences: data?.generated_sequences,
-									};
-									return [...prev, newQuestion] as IChatSmartHr[];
-								});
-							}
-						}
-					})
-					.catch((e) => {
-						setAskGptApiStatus(FAILED);
-					});
-			}
-		} catch {
-			// FIXME
-		}
+		const trimmed = question.trim();
+		if (!trimmed) return;
+
+		stopGeneratingRef.current = false;
+		setErrorMessage('');
+		formik.resetForm();
+		setAskGptApiStatus(PENDING);
+		setListQuestions((prev) => [...prev, { role: USER, content: trimmed }]);
+
+		postSmartHrApiCall({
+			dataToPost: {
+				title: trimmed,
+				lang: 'vi',
+			},
+		})
+			.then((res) => {
+				if (res?.status === 200) {
+					setAskGptApiStatus(SUCCESSFUL);
+					const data = res?.data as { generated_sequences: IJd[] };
+					if (!stopGeneratingRef.current) {
+						setListQuestions((prev) => [
+							...prev,
+							{
+								role: ASSISTANT,
+								generated_sequences: data?.generated_sequences,
+							},
+						]);
+					}
+				}
+			})
+			.catch((e: { response?: { data?: { error?: string } } }) => {
+				setErrorMessage(
+					e?.response?.data?.error ||
+						'Yêu cầu chưa hoàn tất. Kiểm tra kết nối API hoặc thử lại.',
+				);
+				setAskGptApiStatus(FAILED);
+			});
 	};
 
-	const generateChat = (questions: IChatSmartHr[]) => {
-		let content = <div />;
-		if (questions && questions?.length > 0) {
-			content = (
-				<AIChatContainerCommon>
-					{questions?.map((question, index) => {
-						return (
-							<AIChatItemContainerCommon
-								key={`${question.role}-${index}`}
-								content={question?.content}
-								userName={question?.role === USER ? 'You' : 'AI'}
-								isAnswer={
-									question?.role === SYSTEM || question?.role === ASSISTANT
-								}>
-								{question?.generated_sequences &&
-									question?.generated_sequences?.length > 0 && (
-										<JdPreviewCommon
-											sequences={question?.generated_sequences || []}
-										/>
-									)}
-							</AIChatItemContainerCommon>
-						);
-					})}
-					{askGptApiStatus === PENDING && !stopGeneratingRef.current && (
-						<AIChatItemContainerCommon isAnswer>
-							<div className='grid grid-cols-12 items-center'>
-								<div className='col-auto flex'>
-									<LoaderDotsCommon />
-								</div>
-								<div className='col-auto flex'>
-									<Button
-										className='whitespace-nowrap !px-0'
-										size='xs'
-										color='red'
-										onClick={() => {
-											stopGeneratingRef.current = true;
-											setAskGptApiStatus(FAILED);
-										}}
-										icon='HeroStop'>
-										Stop Generating
-									</Button>
-								</div>
-							</div>
-						</AIChatItemContainerCommon>
-					)}
-				</AIChatContainerCommon>
-			);
-		}
-		return content;
+	const handleReset = () => {
+		stopGeneratingRef.current = true;
+		setListQuestions(INITIAL_MESSAGES);
+		setAskGptApiStatus(CREATED);
+		setErrorMessage('');
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e?.key === 'Enter' && !e?.shiftKey && formik.values?.textField) {
-			sendQuestionOnClick(formik.values?.textField);
+		if (e.key === 'Enter' && !e.shiftKey && formik.values.textField.trim()) {
+			e.preventDefault();
+			sendQuestionOnClick(formik.values.textField);
 		}
 	};
 
 	return (
 		<PageWrapper>
+			<AiPageHeader moduleId='smart-hr' onReset={handleReset} resetLabel='Tạo JD mới' />
 			{askGptApiStatus === FAILED && (
-				<div role='alert' className='mx-4 mt-2 text-sm text-red-500'>
-					Yêu cầu chưa hoàn tất. Kiểm tra kết nối API, cấu hình model hoặc thử lại.
-				</div>
+				<AiErrorAlert
+					message={errorMessage}
+					service='backend'
+					onDismiss={() => setAskGptApiStatus(CREATED)}
+				/>
 			)}
-			<Subheader>
-				<SubheaderRight>
-					<Button
-						variant='solid'
-						onClick={() =>
-							setListQuestions([
-								{
-									role: SYSTEM,
-									content:
-										'Give me the title of a job, and I will write the job description.',
-								},
-							])
-						}
-						icon='HeroPlus'>
-						New Chat
-					</Button>
-				</SubheaderRight>
-			</Subheader>
 			<Container className='flex shrink-0 grow basis-auto flex-col pb-0'>
-				{generateChat(listQuestions)}
-				<AIChatInputContainerCommon>
-					<FieldWrap
-						firstSuffix={
-							<Button
-								icon='HeroPlus'
-								variant={formik.values.textField ? 'default' : 'solid'}
-								rounded='rounded'
-								className='me-2'
-								aria-label='Upload file'
-							/>
-						}
-						lastSuffix={
-							formik.values?.textField && (
+				<AIChatContainerCommon>
+					{listQuestions.map((question, index) => (
+						<AIChatItemContainerCommon
+							key={`${question.role}-${index}`}
+							content={question?.content}
+							userName={question?.role === USER ? 'Bạn' : 'Smart HR'}
+							isAnswer={question?.role === SYSTEM || question?.role === ASSISTANT}>
+							{question?.generated_sequences &&
+								question.generated_sequences.length > 0 && (
+									<JdPreviewCommon sequences={question.generated_sequences} />
+								)}
+						</AIChatItemContainerCommon>
+					))}
+					{askGptApiStatus === PENDING && !stopGeneratingRef.current && (
+						<AIChatItemContainerCommon isAnswer>
+							<div className='flex items-center gap-3'>
+								<LoaderDotsCommon />
 								<Button
-									className='ms-2'
-									variant='solid'
-									onClick={() => sendQuestionOnClick(formik.values?.textField)}
-									rounded='rounded'
-									icon='HeroPaperAirplane'>
-									Send
+									className='whitespace-nowrap !px-2'
+									size='xs'
+									color='red'
+									onClick={() => {
+										stopGeneratingRef.current = true;
+										setAskGptApiStatus(CREATED);
+									}}
+									icon='HeroStop'>
+									Dừng tạo
 								</Button>
-							)
+							</div>
+						</AIChatItemContainerCommon>
+					)}
+				</AIChatContainerCommon>
+				<AIChatInputContainerCommon>
+					<AiPromptSuggestions
+						prompts={mod?.starterPrompts}
+						onSelect={(prompt) => sendQuestionOnClick(prompt)}
+					/>
+					<FieldWrap
+						lastSuffix={
+							<Button
+								className='ms-2'
+								variant='solid'
+								isDisable={!formik.values.textField.trim() || askGptApiStatus === PENDING}
+								onClick={() => sendQuestionOnClick(formik.values.textField)}
+								rounded='rounded'
+								icon='HeroPaperAirplane'>
+								Tạo JD
+							</Button>
 						}>
 						<Input
 							id='textField'
 							name='textField'
 							dimension='xl'
-							placeholder='Ask something'
+							placeholder='Nhập chức danh tuyển dụng...'
 							onChange={formik.handleChange}
 							value={formik.values.textField}
 							onKeyDown={handleKeyDown}

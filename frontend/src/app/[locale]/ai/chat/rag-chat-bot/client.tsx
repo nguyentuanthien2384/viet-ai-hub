@@ -11,200 +11,149 @@ import LoaderDotsCommon from '@/components/LoaderDots.common';
 import AIChatInputContainerCommon from '@/app/[locale]/ai/_common/AIChatInputContainer.common';
 import FieldWrap from '@/components/form/FieldWrap';
 import Input from '@/components/form/Input';
-import { ASSISTANT, CREATED, FAILED, PENDING, SUCCESSFUL, SYSTEM, USER } from '@/constant';
+import { CREATED, FAILED, PENDING, SUCCESSFUL, USER } from '@/constant';
 import { postRAGQuestionsApiCall } from '@/apiCalls/ai-demos/postRAGQuestionsApiCall';
-import Subheader, { SubheaderLeft, SubheaderRight } from '@/components/layouts/Subheader/Subheader';
+import { getAiModuleById } from '@/config/aiCatalog.config';
+import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
+import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
+import AiPromptSuggestions from '@/app/[locale]/ai/_common/AiPromptSuggestions.common';
 
+const INITIAL_MESSAGES: GoogleChat[] = [
+	{
+		role: 'model',
+		parts: [
+			{
+				text: 'Xin chào! Tôi là trợ lý tư vấn sản phẩm tiếng Việt của **Viet AI Hub RAG** (Semantic Router + Query Reflection + MongoDB Atlas Vector Search + Gemini). Bạn cần tìm hiểu sản phẩm gì?',
+			},
+		],
+	},
+];
 
-const ChatBotClient = () => {
-	const [listQuestions, setListQuestions] = useState([
-		{
-			role: "model",
-			parts: [
-				{
-					text: 'Xin chào. Tôi là shop điện thoại [ABC], bạn cần chúng tôi tư vấn về sản phẩm gì?',
-				}
-			]
-		},
-	] as GoogleChat[]);
-
+const RagChatBotClient = () => {
+	const mod = getAiModuleById('rag-chat-bot');
+	const [listQuestions, setListQuestions] = useState<GoogleChat[]>(INITIAL_MESSAGES);
 	const [askGptApiStatus, setAskGptApiStatus] = useState(CREATED);
+	const [errorMessage, setErrorMessage] = useState('');
 	const stopGeneratingRef = useRef(false);
 
 	const formik = useFormik({
-		onSubmit(): void | Promise<never> {
-			return undefined;
-		},
+		onSubmit: () => undefined,
 		initialValues: {
 			textField: '',
 		},
 	});
 
 	const sendQuestionOnClick = (question: string) => {
-		try {
-			stopGeneratingRef.current = false;
-			if (question) {
-				formik.resetForm();
-				setAskGptApiStatus(PENDING);
-				const nextMessages = [
-					...listQuestions,
-					{
-						role: USER,
-						parts: [
-							{
-								text: question,
-							},
-						],
-					},
-				];
-				setListQuestions((prev) => [
-					...prev,
-					{
-						role: USER,
-						parts: [
-							{
-								text: question,
-							},
-						],
-					},
-				]);
-				postRAGQuestionsApiCall({
-					dataToPost: nextMessages,
-				})
-					.then((res) => {
-						if (res?.status === 200) {
-							setAskGptApiStatus(SUCCESSFUL);
-							if (!stopGeneratingRef.current) {
-								setListQuestions((prev) => {
-									return [...prev, res?.data] as GoogleChat[];
-								});
-							}
-						}
-					})
-					.catch((e) => {
-						setAskGptApiStatus(FAILED);
-					});
-			}
-		} catch {
-			// FIXME
-		}
+		const trimmed = question.trim();
+		if (!trimmed) return;
+
+		stopGeneratingRef.current = false;
+		setErrorMessage('');
+		formik.resetForm();
+		setAskGptApiStatus(PENDING);
+
+		const userMsg: GoogleChat = {
+			role: USER,
+			parts: [{ text: trimmed }],
+		};
+		const nextMessages = [...listQuestions, userMsg];
+		setListQuestions((prev) => [...prev, userMsg]);
+
+		postRAGQuestionsApiCall({
+			dataToPost: nextMessages,
+		})
+			.then((res) => {
+				if (res?.status === 200) {
+					setAskGptApiStatus(SUCCESSFUL);
+					if (!stopGeneratingRef.current) {
+						setListQuestions((prev) => [...prev, res.data as GoogleChat]);
+					}
+				}
+			})
+			.catch((e: { response?: { data?: { error?: string } } }) => {
+				setErrorMessage(
+					e?.response?.data?.error ||
+						'Yêu cầu RAG chưa hoàn tất. Kiểm tra cấu hình MongoDB Atlas, Gemini và OpenAI.',
+				);
+				setAskGptApiStatus(FAILED);
+			});
 	};
 
-	const generateChat = (questions: GoogleChat[]) => {
-		let content = <div />;
-		if (questions && questions?.length > 0) {
-			content = (
-				<AIChatContainerCommon>
-					{questions?.map((question, index) => {
-						return (
-							<AIChatItemContainerCommon
-								key={`${question.role}-${index}`}
-								content={question?.parts?.[0].text}
-								userName={question?.role === USER ? 'You' : 'AI'}
-								isAnswer={question?.role === "model" || question?.role === "model"}
-							/>
-						);
-					})}
-					{askGptApiStatus === PENDING && !stopGeneratingRef.current && (
-						<AIChatItemContainerCommon isAnswer>
-							<div className='grid grid-cols-12 items-center'>
-								<div className='col-auto flex'>
-									<LoaderDotsCommon />
-								</div>
-								<div className='col-auto flex'>
-									<Button
-										className='whitespace-nowrap !px-0'
-										size='xs'
-										color='red'
-										onClick={() => {
-											stopGeneratingRef.current = true;
-											setAskGptApiStatus(FAILED);
-										}}
-										icon='HeroStop'>
-										Stop Generating
-									</Button>
-								</div>
-							</div>
-						</AIChatItemContainerCommon>
-					)}
-				</AIChatContainerCommon>
-			);
-		}
-		return content;
+	const handleReset = () => {
+		stopGeneratingRef.current = true;
+		setListQuestions(INITIAL_MESSAGES);
+		setAskGptApiStatus(CREATED);
+		setErrorMessage('');
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e?.key === 'Enter' && !e?.shiftKey && formik.values?.textField) {
-			sendQuestionOnClick(formik.values?.textField);
+		if (e.key === 'Enter' && !e.shiftKey && formik.values.textField.trim()) {
+			e.preventDefault();
+			sendQuestionOnClick(formik.values.textField);
 		}
 	};
 
 	return (
 		<PageWrapper>
-			{askGptApiStatus === FAILED && <div role="alert" className="mx-4 mt-2 text-sm text-red-500">Yêu cầu chưa hoàn tất. Kiểm tra kết nối API, cấu hình model hoặc thử lại.</div>}
-			<Subheader>
-				<SubheaderLeft>
-					<img src='https://storage.googleapis.com/protonx-cdn/IOExtended2024-logos-07%20(1).png' width="150" />
-				</SubheaderLeft>
-				<SubheaderRight>
-					<Button
-						variant='solid'
-						onClick={() =>
-							setListQuestions([
-								{
-									role: "model",
-									parts: [
-										{
-											text: 'Bạn cần tôi giúp gì?',
-										}
-									],
-									
-								},
-							])
-						}
-						icon='HeroPlus'>
-						New Chat
-					</Button>
-				</SubheaderRight>
-			</Subheader>
-			<Container 
-				className='flex shrink-0 grow basis-auto flex-col pb-0' 
-				style={{fontSize: '16px', fontWeight: "500"}}>
-				{generateChat(listQuestions)}
-				<AIChatInputContainerCommon>
-					<FieldWrap
-						firstSuffix={
-							<Button
-								icon='HeroPlus'
-								variant={formik.values.textField ? 'default' : 'solid'}
-								rounded='rounded'
-								className='me-2'
-								aria-label='Upload file'
-							/>
-						}
-						lastSuffix={
-							formik.values?.textField ? (
+			<AiPageHeader moduleId='rag-chat-bot' onReset={handleReset} resetLabel='Cuộc trò chuyện mới' />
+			{askGptApiStatus === FAILED && (
+				<AiErrorAlert
+					message={errorMessage}
+					service='rag'
+					onDismiss={() => setAskGptApiStatus(CREATED)}
+				/>
+			)}
+			<Container className='flex shrink-0 grow basis-auto flex-col pb-0'>
+				<AIChatContainerCommon>
+					{listQuestions.map((question, index) => (
+						<AIChatItemContainerCommon
+							key={`${question.role}-${index}`}
+							content={question?.parts?.[0]?.text}
+							userName={question?.role === USER ? 'Bạn' : 'RAG AI'}
+							isAnswer={question?.role === 'model'}
+						/>
+					))}
+					{askGptApiStatus === PENDING && !stopGeneratingRef.current && (
+						<AIChatItemContainerCommon isAnswer>
+							<div className='flex items-center gap-3'>
+								<LoaderDotsCommon />
 								<Button
-									className='ms-2'
-									variant='solid'
-									onClick={() => sendQuestionOnClick(formik.values?.textField)}
-									rounded='rounded'
-									icon='HeroPaperAirplane'>
-									Send
+									className='whitespace-nowrap !px-2'
+									size='xs'
+									color='red'
+									onClick={() => {
+										stopGeneratingRef.current = true;
+										setAskGptApiStatus(CREATED);
+									}}
+									icon='HeroStop'>
+									Dừng tạo
 								</Button>
-							) : (
-								<Button
-									className='ms-2'
-									icon='HeroMicrophone'
-									aria-label='Speaking'
-								/>
-							)
+							</div>
+						</AIChatItemContainerCommon>
+					)}
+				</AIChatContainerCommon>
+				<AIChatInputContainerCommon>
+					<AiPromptSuggestions
+						prompts={mod?.starterPrompts}
+						onSelect={(prompt) => sendQuestionOnClick(prompt)}
+					/>
+					<FieldWrap
+						lastSuffix={
+							<Button
+								className='ms-2'
+								variant='solid'
+								isDisable={!formik.values.textField.trim() || askGptApiStatus === PENDING}
+								onClick={() => sendQuestionOnClick(formik.values.textField)}
+								rounded='rounded'
+								icon='HeroPaperAirplane'>
+								Gửi
+							</Button>
 						}>
 						<Input
 							id='textField'
 							name='textField'
 							dimension='xl'
-							placeholder='Hỏi cửa hàng gì đó'
+							placeholder='Hỏi về sản phẩm, giá bán, ưu đãi hoặc trò chuyện tự nhiên...'
 							onChange={formik.handleChange}
 							value={formik.values.textField}
 							onKeyDown={handleKeyDown}
@@ -216,4 +165,4 @@ const ChatBotClient = () => {
 	);
 };
 
-export default ChatBotClient;
+export default RagChatBotClient;

@@ -1,143 +1,164 @@
 'use client';
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
 import { useFormik } from 'formik';
-import AiSubheaderPartial from '@/app/[locale]/ai/_partial/AiSubheader.partial';
 import Container from '@/components/layouts/Container/Container';
 import AIChatContainerCommon from '@/app/[locale]/ai/_common/AIChatContainer.common';
 import AIChatItemContainerCommon from '@/app/[locale]/ai/_common/AIChatItemContainer.common';
-import usersDb from '@/mocks/db/users.db';
 import Button from '@/components/ui/Button';
 import LoaderDotsCommon from '@/components/LoaderDots.common';
 import AIChatInputContainerCommon from '@/app/[locale]/ai/_common/AIChatInputContainer.common';
 import FieldWrap from '@/components/form/FieldWrap';
 import Input from '@/components/form/Input';
-import MdViewer from '@/components/MdViewer';
-import Mounted from '@/components/Mounted';
-import codeMd1 from './code1.md';
-import codeMd2 from './code2.md';
+import { ASSISTANT, CREATED, FAILED, PENDING, SUCCESSFUL, SYSTEM, USER } from '@/constant';
+import { postQuestionsApiCall } from '@/apiCalls/ai-demos/postQuestionsApiCall';
+import { getAiModuleById } from '@/config/aiCatalog.config';
+import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
+import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
+import AiPromptSuggestions from '@/app/[locale]/ai/_common/AiPromptSuggestions.common';
+
+const CODING_SYSTEM_PROMPT: IChat = {
+	role: SYSTEM,
+	content:
+		'Bạn là kỹ sư phần mềm cao cấp trên nền tảng Viet AI Hub. Hãy trả lời ngắn gọn, chính xác bằng tiếng Việt, luôn đặt mã nguồn trong khối Markdown kèm tên ngôn ngữ để tô màu cú pháp.',
+};
+
+const INITIAL_MESSAGES: IChat[] = [
+	{
+		role: ASSISTANT,
+		content:
+			'Xin chào! Mô tả yêu cầu lập trình, đoạn code cần tối ưu hoặc lỗi bạn đang gặp phải — tôi sẽ hỗ trợ kèm ví dụ có tô màu cú pháp.',
+	},
+];
 
 const ChatCodeClient = () => {
+	const mod = getAiModuleById('code');
+	const [listQuestions, setListQuestions] = useState<IChat[]>(INITIAL_MESSAGES);
+	const [askGptApiStatus, setAskGptApiStatus] = useState(CREATED);
+	const [errorMessage, setErrorMessage] = useState('');
+	const stopGeneratingRef = useRef(false);
+
 	const formik = useFormik({
-		onSubmit(): void | Promise<never> {
-			return undefined;
-		},
+		onSubmit: () => undefined,
 		initialValues: {
 			textField: '',
 		},
 	});
 
+	const sendQuestionOnClick = (question: string) => {
+		const trimmed = question.trim();
+		if (!trimmed) return;
+
+		stopGeneratingRef.current = false;
+		setErrorMessage('');
+		formik.resetForm();
+		setAskGptApiStatus(PENDING);
+
+		const userMsg: IChat = { role: USER, content: trimmed };
+		const nextMessages: IChat[] = [CODING_SYSTEM_PROMPT, ...listQuestions, userMsg];
+		setListQuestions((prev) => [...prev, userMsg]);
+
+		postQuestionsApiCall({
+			dataToPost: {
+				messages: nextMessages,
+			},
+		})
+			.then((res) => {
+				if (res?.status === 200) {
+					setAskGptApiStatus(SUCCESSFUL);
+					if (!stopGeneratingRef.current) {
+						setListQuestions((prev) => [...prev, res.data as IChat]);
+					}
+				}
+			})
+			.catch((e: { response?: { data?: { error?: string } } }) => {
+				setErrorMessage(
+					e?.response?.data?.error ||
+						'Yêu cầu chưa hoàn tất. Kiểm tra kết nối API hoặc thử lại.',
+				);
+				setAskGptApiStatus(FAILED);
+			});
+	};
+
+	const handleReset = () => {
+		stopGeneratingRef.current = true;
+		setListQuestions(INITIAL_MESSAGES);
+		setAskGptApiStatus(CREATED);
+		setErrorMessage('');
+	};
+
+	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+		if (e.key === 'Enter' && !e.shiftKey && formik.values.textField.trim()) {
+			e.preventDefault();
+			sendQuestionOnClick(formik.values.textField);
+		}
+	};
+
 	return (
 		<PageWrapper>
-			<AiSubheaderPartial />
+			<AiPageHeader moduleId='code' onReset={handleReset} resetLabel='Phiên code mới' />
+			{askGptApiStatus === FAILED && (
+				<AiErrorAlert
+					message={errorMessage}
+					service='backend'
+					onDismiss={() => setAskGptApiStatus(CREATED)}
+				/>
+			)}
 			<Container className='flex shrink-0 grow basis-auto flex-col pb-0'>
 				<AIChatContainerCommon>
-					<AIChatItemContainerCommon isAnswer>
-						How would you like me to help you?
-					</AIChatItemContainerCommon>
-					<AIChatItemContainerCommon
-						userImage={usersDb[5].image?.thumb}
-						userName={usersDb[5].username}>
-						Can you write a simple React component with TypeScript?
-					</AIChatItemContainerCommon>
-					<AIChatItemContainerCommon isAnswer>
-						<div className='grid grid-cols-12 gap-4'>
-							<div className='col-span-12 flex flex-col gap-4 lg:col-span-8'>
-								<Mounted>
-									<MdViewer
-										mdFile={codeMd1 as string}
-										className='rounded-lg bg-zinc-950/10 p-4 dark:bg-zinc-950'
-									/>
-								</Mounted>
-								<p>
-									This component takes two props, <code>'name'</code> and{' '}
-									<code>'age'</code>, and displays these values on the screen.
-									Example usage:
-								</p>
-								<Mounted>
-									<MdViewer
-										mdFile={codeMd2 as string}
-										className='rounded-lg bg-zinc-950/10 p-4 dark:bg-zinc-950'
-									/>
-								</Mounted>
-							</div>
-							<div className='col-span-full flex flex-wrap gap-4'>
-								<Button icon='HeroArrowDownTray' variant='solid'>
-									Export
-								</Button>
-								<Button icon='HeroDocumentDuplicate' variant='solid' color='zinc'>
-									Create variation
-								</Button>
-								<Button
-									icon='HeroAdjustmentsHorizontal'
-									variant='solid'
-									color='zinc'>
-									Adjust
-								</Button>
-								<Button icon='HeroArrowsPointingOut' variant='solid' color='zinc'>
-									Enhance
-								</Button>
-							</div>
-						</div>
-					</AIChatItemContainerCommon>
-					<AIChatItemContainerCommon
-						userImage={usersDb[5].image?.thumb}
-						userName={usersDb[5].username}>
-						Can you also add the country optionally?
-					</AIChatItemContainerCommon>
-					<AIChatItemContainerCommon isAnswer>
-						<div className='grid grid-cols-12 items-center'>
-							<div className='col-auto flex'>
+					{listQuestions.map((question, index) => (
+						<AIChatItemContainerCommon
+							key={`${question.role}-${index}`}
+							content={question?.content}
+							userName={question?.role === USER ? 'Bạn' : 'Code AI'}
+							isAnswer={question?.role === SYSTEM || question?.role === ASSISTANT}
+						/>
+					))}
+					{askGptApiStatus === PENDING && !stopGeneratingRef.current && (
+						<AIChatItemContainerCommon isAnswer>
+							<div className='flex items-center gap-3'>
 								<LoaderDotsCommon />
-							</div>
-							<div className='col-auto flex'>
 								<Button
-									className='whitespace-nowrap !px-0'
+									className='whitespace-nowrap !px-2'
 									size='xs'
 									color='red'
+									onClick={() => {
+										stopGeneratingRef.current = true;
+										setAskGptApiStatus(CREATED);
+									}}
 									icon='HeroStop'>
-									Stop Generating
+									Dừng tạo
 								</Button>
 							</div>
-						</div>
-					</AIChatItemContainerCommon>
+						</AIChatItemContainerCommon>
+					)}
 				</AIChatContainerCommon>
 				<AIChatInputContainerCommon>
+					<AiPromptSuggestions
+						prompts={mod?.starterPrompts}
+						onSelect={(prompt) => sendQuestionOnClick(prompt)}
+					/>
 					<FieldWrap
-						firstSuffix={
-							<Button
-								icon='HeroPlus'
-								variant={formik.values.textField ? 'default' : 'solid'}
-								rounded='rounded'
-								className='me-2'
-								aria-label='Upload file'
-							/>
-						}
 						lastSuffix={
-							formik.values.textField ? (
-								<Button
-									className='ms-2'
-									variant='solid'
-									rounded='rounded'
-									icon='HeroPaperAirplane'>
-									Send
-								</Button>
-							) : (
-								<Button
-									className='ms-2'
-									icon='HeroMicrophone'
-									aria-label='Speaking'
-								/>
-							)
+							<Button
+								className='ms-2'
+								variant='solid'
+								isDisable={!formik.values.textField.trim() || askGptApiStatus === PENDING}
+								onClick={() => sendQuestionOnClick(formik.values.textField)}
+								rounded='rounded'
+								icon='HeroPaperAirplane'>
+								Gửi
+							</Button>
 						}>
 						<Input
 							id='textField'
 							name='textField'
 							dimension='xl'
-							placeholder='Ask something'
+							placeholder='Ví dụ: Viết API Express kiểm tra JWT bằng TypeScript...'
 							onChange={formik.handleChange}
 							value={formik.values.textField}
+							onKeyDown={handleKeyDown}
 						/>
 					</FieldWrap>
 				</AIChatInputContainerCommon>
