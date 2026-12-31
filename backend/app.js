@@ -10,8 +10,26 @@ const app = express();
 app.use(express.json({ limit: '20mb' }));
 app.use(compression());
 app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:3000' }));
-app.get('/', (_req, res) => res.send('ProtonX AI API is online!'));
-app.get('/health', (_req, res) => res.json({ status: 'ok', service: 'backend', configured: Boolean(process.env.OPENAI_TOKEN) }));
+app.get('/', (_req, res) => res.send('Viet AI Hub AI API is online!'));
+app.get('/health', (_req, res) =>
+    res.json({
+        status: 'ok',
+        service: 'backend',
+        configured: Boolean(process.env.OPENAI_TOKEN),
+        missing: process.env.OPENAI_TOKEN ? [] : ['OPENAI_TOKEN'],
+        capabilities: [
+            'chat',
+            'generate-image',
+            'generate-image-variation',
+            'audio',
+            'speech-to-text',
+            'lang-chain-chat',
+            'generate-jd',
+            'sketch-to-image',
+            'replace-object',
+        ],
+    }),
+);
 app.use('/ai-demos', aiDemoController);
 app.use((err, _req, res, _next) => res.status(err.status || 500).json({ error: 'Request failed' }));
 
