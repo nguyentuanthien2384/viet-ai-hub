@@ -13,6 +13,7 @@ import AsideRouter from '@/components/router/AsideRouter';
 import HeaderRouter from '@/components/router/HeaderRouter';
 import FooterRouter from '@/components/router/FooterRouter';
 import Wrapper from '@/components/layouts/Wrapper/Wrapper';
+import TranslationsProvider from '@/components/TranslationsProvider';
 import { Poppins } from 'next/font/google';
 import Providers from '@/app/[locale]/_providers';
 import CrispChat from '@/components/Crisp';
@@ -27,8 +28,8 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-	title: 'ProtonX AI Demonstrations',
-	description: 'Advanced AI Technologies',
+	title: 'Viet AI Hub — Nền tảng Trợ lý & Ứng dụng AI',
+	description: 'Hệ thống tích hợp Hội thoại AI, RAG Tiếng Việt, Xử lý Hình ảnh & Giọng nói',
 };
 
 export const viewport: Viewport = {
@@ -53,18 +54,20 @@ const RootLayout = async ({
 		<Providers>
 			<html suppressHydrationWarning lang={locale} dir={dir(locale)}>
 				<body className={poppins.className}>
-					<CrispChat />
-					<div id='root'>
-						<div data-component-name='App' className='flex grow flex-col'>
-							<AsideRouter />
-							<Wrapper>
-								<HeaderRouter />
-								<AppWrapper>{children}</AppWrapper>
-								<FooterRouter />
-							</Wrapper>
+					<TranslationsProvider namespaces={['translation']} locale={locale}>
+						<CrispChat />
+						<div id='root'>
+							<div data-component-name='App' className='flex grow flex-col'>
+								<AsideRouter />
+								<Wrapper>
+									<HeaderRouter />
+									<AppWrapper>{children}</AppWrapper>
+									<FooterRouter />
+								</Wrapper>
+							</div>
 						</div>
-					</div>
-					<div id='portal-root' />
+						<div id='portal-root' />
+					</TranslationsProvider>
 				</body>
 			</html>
 		</Providers>

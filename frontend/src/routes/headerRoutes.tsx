@@ -22,10 +22,6 @@ const headerRoutes: TRoute[] = [
 		path: appPages.projectAppPages.subPages.projectDashboardPage.to,
 		element: null,
 	},
-	{
-		path: '/',
-		element: null,
-	},
 	{ path: '/*', element: <DefaultHeaderTemplate /> },
 ];
 

@@ -7,7 +7,7 @@ const HomePageHeaderTemplate = () => {
 	return (
 		<Header>
 			<HeaderLeft>
-				<Breadcrumb currentPage='ProtonX' />
+				<Breadcrumb currentPage='Viet AI Hub' />
 			</HeaderLeft>
 			<HeaderRight>
 				<DefaultHeaderRightCommon />

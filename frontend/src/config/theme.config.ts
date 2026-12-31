@@ -38,9 +38,9 @@ type TThemeConfigs = {
 };
 
 const themeConfig: TThemeConfigs = {
-	projectTitle: 'Fyr',
-	projectName: 'React TypeScript Tailwind Admin & AI Chat Template',
-	language: 'en',
+	projectTitle: 'Viet AI Hub',
+	projectName: 'Nền tảng Monorepo Ứng dụng AI Tiếng Việt',
+	language: 'vi',
 	// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access,@typescript-eslint/no-unsafe-assignment
 	theme: DARK_MODE.SYSTEM,
 	themeColor: 'blue',
