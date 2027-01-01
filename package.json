@@ -3,9 +3,29 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "setup:js": "npm --prefix backend install && npm --prefix frontend install",
-    "dev": "node scripts/dev.mjs",
-    "test": "npm --prefix backend test && python scripts/test-rag.py"
+    "setup:ai": "python scripts/configure-ai.py",
+    "setup:mongo": "python scripts/configure-ai.py --local-mongo",
+    "setup:auth": "node scripts/setup-auth.mjs",
+    "user:add": "node scripts/add-user.mjs",
+    "setup:js": "npm --prefix backend ci && cd frontend && npm ci",
+    "dev": "node scripts/launch.mjs dev",
+    "start": "node scripts/launch.mjs start",
+    "check:production": "node scripts/launch.mjs preflight",
+    "test:production": "node scripts/launch.mjs verify",
+    "setup:claude": "node scripts/launch.mjs setup",
+    "check:claude": "node scripts/launch.mjs check",
+    "setup:gwai": "node scripts/launch.mjs setup gwai",
+    "check:gwai": "node scripts/launch.mjs check gwai",
+    "test": "node --test scripts/test-setup.mjs scripts/test-production.mjs && npm --prefix backend test && python scripts/test-rag.py",
+    "test:state": "node scripts/test-state.mjs",
+    "test:local": "node frontend/scripts/e2e/run.mjs --local",
+    "test:live": "node scripts/launch.mjs live",
+    "test:load": "node frontend/scripts/e2e/run.mjs --load",
+    "test:docker": "node deploy/test-docker.mjs",
+    "test:e2e": "node frontend/scripts/e2e/run.mjs",
+    "test:claude:mock": "node frontend/scripts/e2e/run.mjs --mock-claude",
+    "test:gwai:mock": "node frontend/scripts/e2e/run.mjs --mock-gwai",
+    "test:integration": "node --test scripts/test-integration.mjs"
   },
   "engines": { "node": ">=22" }
 }
