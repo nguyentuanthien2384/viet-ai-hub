@@ -4,19 +4,43 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import compression from 'compression';
 import cors from 'cors';
+import { provider } from './providers.js';
+import { requireAccess, validServiceToken } from './access.js';
+import { closeState, stateReady } from './shared-state.js';
 import aiDemoController from './controllers/aiDemo.controller.js';
 
 const app = express();
-app.use(express.json({ limit: '20mb' }));
-app.use(compression());
+app.disable('x-powered-by');
+app.use(compression({ level: 1 }));
 app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:3000' }));
 app.get('/', (_req, res) => res.send('Viet AI Hub AI API is online!'));
-app.get('/health', (_req, res) =>
+function configuration() {
+    const missing = [];
+    if ((process.env.HUB_SERVICE_TOKEN || '').length < 32) missing.push('HUB_SERVICE_TOKEN');
+    const providers = { chat: provider('CHAT'), tts: provider('TTS'), stt: provider('STT'), image: provider('IMAGE') };
+    const keys = { openai: 'OPENAI_TOKEN', gemini: 'GEMINI_KEY', anthropic: 'ANTHROPIC_API_KEY', gwai: 'GWAI_API_KEY' };
+    for (const name of new Set(Object.values(providers))) {
+        if (!process.env[keys[name]]?.trim()) missing.push(keys[name]);
+    }
+    return { providers, missing };
+}
+let draining = false;
+app.get('/ready', async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!validServiceToken(req)) return res.status(401).json({ ready: false });
+    try {
+        if (!draining && !configuration().missing.length && await stateReady()) return res.json({ ready: true });
+    } catch { /* Readiness never includes provider or database details. */ }
+    return res.status(503).json({ ready: false });
+});
+app.get('/health', (_req, res) => {
+    const { providers, missing } = configuration();
     res.json({
+        providers,
         status: 'ok',
         service: 'backend',
-        configured: Boolean(process.env.OPENAI_TOKEN),
-        missing: process.env.OPENAI_TOKEN ? [] : ['OPENAI_TOKEN'],
+        configured: missing.length === 0,
+        missing,
         capabilities: [
             'chat',
             'generate-image',
@@ -28,14 +52,43 @@ app.get('/health', (_req, res) =>
             'sketch-to-image',
             'replace-object',
         ],
-    }),
-);
-app.use('/ai-demos', aiDemoController);
+    });
+});
+// Bound the number and combined advertised size of JSON bodies being processed.
+const maxInflight = Number(process.env.AI_MAX_INFLIGHT || 128);
+if (!Number.isSafeInteger(maxInflight) || maxInflight < 1) throw Error('Invalid AI_MAX_INFLIGHT');
+let active = 0;
+let reserved = 0;
+app.use('/ai-demos', requireAccess, (req, res, next) => {
+    const size = Number(req.get('Content-Length') || 0);
+    if (req.get('Transfer-Encoding') || !Number.isSafeInteger(size) || size < 0) {
+        return res.status(411).json({ error: 'Content length required' });
+    }
+    if (size > 20 * 1024 * 1024) return res.status(413).json({ error: 'Payload too large' });
+    if (draining || active >= maxInflight || reserved + size > 64 * 1024 * 1024) {
+        return res.set('Retry-After', '2').status(503).json({ error: 'At capacity', code: 'SERVICE_BUSY' });
+    }
+    active++;
+    reserved += size;
+    res.once('close', () => { active--; reserved -= size; });
+    if (['/generate-image', '/generate-image-variation', '/sketch-to-image', '/replace-object'].includes(req.path)) {
+        provider('IMAGE');
+    }
+    next();
+}, express.json({ limit: '20mb' }), aiDemoController);
 app.use((err, _req, res, _next) => res.status(err.status || 500).json({ error: 'Request failed' }));
 
 if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
     const port = Number(process.env.PORT || 5001);
-    app.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`AI backend listening on port ${port}`));
+    const server = app.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`AI backend listening on port ${port}`));
+    const shutdown = () => {
+        if (draining) return;
+        draining = true;
+        server.close(() => closeState().catch(() => { process.exitCode = 1; }));
+        setTimeout(() => server.closeAllConnections(), 225000).unref();
+    };
+    process.once('SIGTERM', shutdown);
+    process.once('SIGINT', shutdown);
 }
 
 export default app;

@@ -5,17 +5,19 @@
   "type": "module",
   "scripts": {
     "start": "node app.js",
-    "dev": "node --watch-path=app.js --watch-path=openai-client.js --watch-path=utils.js --watch-path=controllers app.js",
+    "dev": "node --watch app.js",
     "test": "node --test"
   },
   "engines": {
     "node": ">=22"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "dotenv": "^16.4.7",
     "compression": "^1.7.5",
     "cors": "^2.8.5",
-    "express-validator": "^6.15.0"
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-validator": "^6.15.0",
+    "mongodb": "7.10.1",
+    "ws": "8.23.4"
   }
 }
