@@ -13,6 +13,10 @@
 		"project": "./tsconfig.eslint.json"
 	},
 	"rules": {
+		"@typescript-eslint/lines-between-class-members": "off",
+		"@typescript-eslint/no-throw-literal": "off",
+		"lines-between-class-members": ["error", "always", { "exceptAfterSingleLine": true }],
+		"@typescript-eslint/only-throw-error": "error",
 		"import/prefer-default-export": "off",
 		"@typescript-eslint/no-unsafe-assignment": "off",
 		"@typescript-eslint/no-explicit-any": "off",
