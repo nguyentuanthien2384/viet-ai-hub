@@ -1,0 +1,139 @@
+name: viet-ai-hub
+
+x-common: &common
+  restart: unless-stopped
+  init: true
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "4"}
+
+x-ai: &ai
+  HUB_SERVICE_TOKEN: ${HUB_SERVICE_TOKEN:?Missing service token}
+  HUB_STATE_MONGODB_URI: mongodb://hub:${MONGO_APP_PASSWORD:?Missing app password}@mongo:27017/hub_state?authSource=hub_catalog
+  GWAI_API_KEY: ${GWAI_API_KEY:?Missing UniversalAI key}
+  GEMINI_KEY: ${GEMINI_KEY:?Missing Gemini key}
+  CORS_ORIGIN: https://${HUB_DOMAIN:?Missing host}
+  AI_REQUESTS_PER_MINUTE: "${AI_REQUESTS_PER_MINUTE:-30}"
+
+x-probe: &probe
+  interval: 15s
+  timeout: 8s
+  start_period: 30s
+  retries: 5
+
+services:
+  mongo:
+    <<: *common
+    image: mongo:7.0
+    command: ["mongod", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: hub_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Missing database password}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Missing app password}
+    networks: [data]
+    volumes:
+      - mongo-data:/data/db
+      - ./init-db.js:/docker-entrypoint-initdb.d/01-hub.js:ro
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+
+  backend:
+    <<: *common
+    image: viet-hub-api:${HUB_RELEASE:-local}
+    build: ../backend
+    stop_grace_period: 240s
+    networks: [app, data]
+    depends_on:
+      mongo: {condition: service_healthy}
+    environment:
+      <<: *ai
+      CHAT_PROVIDER: gwai
+      IMAGE_PROVIDER: gwai
+      STT_PROVIDER: gemini
+      TTS_PROVIDER: gemini
+      AI_MAX_INFLIGHT: "${AI_MAX_INFLIGHT:-128}"
+    healthcheck:
+      <<: *probe
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:5001/ready',{headers:{'X-Hub-Service':process.env.HUB_SERVICE_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+  rag-service:
+    <<: *common
+    image: viet-hub-rag:${HUB_RELEASE:-local}
+    build: ../rag-service
+    stop_grace_period: 320s
+    networks: [app, data]
+    depends_on:
+      mongo: {condition: service_healthy}
+    environment:
+      <<: *ai
+      MONGODB_URI: mongodb://hub:${MONGO_APP_PASSWORD}@mongo:27017/hub_catalog?authSource=hub_catalog
+      DB_NAME: hub_catalog
+      DB_COLLECTION: products
+      VECTOR_SEARCH_MODE: local
+      RAG_PROVIDER: gwai
+      RAG_ROUTER: local
+      VIDEO_PROVIDER: storyboard
+      RAG_THREADS: "${RAG_THREADS:-12}"
+      HUB_WARM_MODELS: "${HUB_WARM_MODELS:-1}"
+    volumes:
+      - model-cache:/models
+    healthcheck:
+      <<: *probe
+      start_period: 180s
+      test: ["CMD","python","-c","from urllib.request import Request,urlopen; import os; urlopen(Request('http://127.0.0.1:5002/ready',headers={'X-Hub-Service':os.environ['HUB_SERVICE_TOKEN']}),timeout=6).close()"]
+
+  frontend:
+    <<: *common
+    image: viet-hub-ui:${HUB_RELEASE:-local}
+    build: ../frontend
+    networks: [app, edge]
+    depends_on:
+      backend: {condition: service_healthy}
+      rag-service: {condition: service_healthy}
+    environment:
+      NEXTAUTH_URL: https://${HUB_DOMAIN}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Missing NextAuth secret}
+      HUB_SERVICE_TOKEN: ${HUB_SERVICE_TOKEN}
+    volumes:
+      - accounts:/accounts:ro
+    healthcheck:
+      <<: *probe
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+
+  account:
+    image: viet-hub-ui:${HUB_RELEASE:-local}
+    profiles: [admin]
+    network_mode: none
+    volumes:
+      - accounts:/accounts
+      - ../scripts/add-user.mjs:/app/add-user.mjs:ro
+    entrypoint: ["node", "/app/add-user.mjs"]
+
+  proxy:
+    <<: *common
+    image: caddy:2-alpine
+    depends_on:
+      frontend: {condition: service_healthy}
+    networks: [edge]
+    ports:
+      - "${HUB_BIND:-0.0.0.0}:${HUB_HTTP_PORT:-80}:80"
+      - "${HUB_BIND:-0.0.0.0}:${HUB_HTTPS_PORT:-443}:443"
+    environment:
+      HUB_DOMAIN: ${HUB_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy-config:/config
+
+networks:
+  app: {}
+  edge: {}
+  data:
+    internal: true
+volumes:
+  mongo-data:
+  model-cache:
+  certificates:
+  caddy-config:
+  accounts:

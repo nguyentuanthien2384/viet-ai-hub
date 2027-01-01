@@ -1,0 +1,182 @@
+{
+  "simulatedProviders": true,
+  "mongo": "local",
+  "stages": [
+    {
+      "concurrency": 16,
+      "count": 288,
+      "ok": 288,
+      "p50": 60,
+      "p95": 168,
+      "p99": 290,
+      "max": 332,
+      "errors": {},
+      "seconds": 1.41,
+      "rps": 203.7
+    },
+    {
+      "concurrency": 64,
+      "count": 1152,
+      "ok": 1152,
+      "p50": 161,
+      "p95": 569,
+      "p99": 732,
+      "max": 949,
+      "errors": {},
+      "seconds": 6.5,
+      "rps": 177.1
+    },
+    {
+      "concurrency": 120,
+      "count": 2880,
+      "ok": 2880,
+      "p50": 262,
+      "p95": 1070,
+      "p99": 1174,
+      "max": 1437,
+      "errors": {},
+      "seconds": 16.22,
+      "rps": 177.5
+    }
+  ],
+  "tools": {
+    "chat": {
+      "count": 360,
+      "ok": 360,
+      "p50": 250,
+      "p95": 333,
+      "p99": 439,
+      "max": 479,
+      "errors": {}
+    },
+    "code": {
+      "count": 360,
+      "ok": 360,
+      "p50": 251,
+      "p95": 343,
+      "p99": 448,
+      "max": 480,
+      "errors": {}
+    },
+    "session": {
+      "count": 360,
+      "ok": 360,
+      "p50": 264,
+      "p95": 349,
+      "p99": 542,
+      "max": 544,
+      "errors": {}
+    },
+    "hr": {
+      "count": 360,
+      "ok": 360,
+      "p50": 250,
+      "p95": 337,
+      "p99": 459,
+      "max": 480,
+      "errors": {}
+    },
+    "photo": {
+      "count": 360,
+      "ok": 360,
+      "p50": 249,
+      "p95": 334,
+      "p99": 459,
+      "max": 488,
+      "errors": {}
+    },
+    "sketch": {
+      "count": 360,
+      "ok": 360,
+      "p50": 250,
+      "p95": 325,
+      "p99": 464,
+      "max": 489,
+      "errors": {}
+    },
+    "replace": {
+      "count": 360,
+      "ok": 360,
+      "p50": 250,
+      "p95": 328,
+      "p99": 459,
+      "max": 490,
+      "errors": {}
+    },
+    "tts": {
+      "count": 360,
+      "ok": 360,
+      "p50": 1046,
+      "p95": 1197,
+      "p99": 1387,
+      "max": 1437,
+      "errors": {}
+    },
+    "stt": {
+      "count": 360,
+      "ok": 360,
+      "p50": 254,
+      "p95": 326,
+      "p99": 459,
+      "max": 493,
+      "errors": {}
+    },
+    "rag": {
+      "count": 360,
+      "ok": 360,
+      "p50": 231,
+      "p95": 300,
+      "p99": 366,
+      "max": 435,
+      "errors": {}
+    },
+    "sam": {
+      "count": 360,
+      "ok": 360,
+      "p50": 228,
+      "p95": 296,
+      "p99": 366,
+      "max": 431,
+      "errors": {}
+    },
+    "video": {
+      "count": 360,
+      "ok": 360,
+      "p50": 41,
+      "p95": 234,
+      "p99": 280,
+      "max": 411,
+      "errors": {}
+    }
+  },
+  "checks": {
+    "videoBurst": {
+      "accepted": 1,
+      "busy": 23
+    },
+    "sameSession": {
+      "accepted": 1,
+      "conflicts": 11
+    },
+    "recovered": 12
+  },
+  "accounts": 120,
+  "total": {
+    "count": 4320,
+    "ok": 4320,
+    "p50": 247,
+    "p95": 903,
+    "p99": 1150,
+    "max": 1437,
+    "errors": {}
+  },
+  "resources": {
+    "peakRssMiB": {
+      "api": 270,
+      "rag": 93.1,
+      "next": 513.2
+    },
+    "peakCpuPercent": 28.9,
+    "samples": 95
+  }
+}

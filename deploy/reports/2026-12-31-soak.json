@@ -1,0 +1,159 @@
+{
+  "simulatedProviders": true,
+  "mongo": "local",
+  "stages": [
+    {
+      "concurrency": 120,
+      "count": 14400,
+      "ok": 14400,
+      "p50": 262,
+      "p95": 866,
+      "p99": 991,
+      "max": 1855,
+      "errors": {},
+      "seconds": 80.37,
+      "rps": 179.2
+    }
+  ],
+  "tools": {
+    "chat": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 261,
+      "p95": 342,
+      "p99": 523,
+      "max": 762,
+      "errors": {}
+    },
+    "code": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 261,
+      "p95": 341,
+      "p99": 525,
+      "max": 762,
+      "errors": {}
+    },
+    "session": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 271,
+      "p95": 350,
+      "p99": 560,
+      "max": 858,
+      "errors": {}
+    },
+    "hr": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 262,
+      "p95": 337,
+      "p99": 530,
+      "max": 763,
+      "errors": {}
+    },
+    "photo": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 262,
+      "p95": 343,
+      "p99": 535,
+      "max": 830,
+      "errors": {}
+    },
+    "sketch": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 263,
+      "p95": 340,
+      "p99": 528,
+      "max": 775,
+      "errors": {}
+    },
+    "replace": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 263,
+      "p95": 342,
+      "p99": 527,
+      "max": 776,
+      "errors": {}
+    },
+    "tts": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 887,
+      "p95": 1078,
+      "p99": 1414,
+      "max": 1855,
+      "errors": {}
+    },
+    "stt": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 263,
+      "p95": 341,
+      "p99": 525,
+      "max": 776,
+      "errors": {}
+    },
+    "rag": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 256,
+      "p95": 336,
+      "p99": 480,
+      "max": 586,
+      "errors": {}
+    },
+    "sam": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 254,
+      "p95": 333,
+      "p99": 478,
+      "max": 586,
+      "errors": {}
+    },
+    "video": {
+      "count": 1200,
+      "ok": 1200,
+      "p50": 41,
+      "p95": 262,
+      "p99": 312,
+      "max": 589,
+      "errors": {}
+    }
+  },
+  "checks": {
+    "videoBurst": {
+      "accepted": 1,
+      "busy": 23
+    },
+    "sameSession": {
+      "accepted": 1,
+      "conflicts": 11
+    },
+    "quota": true,
+    "recovered": 12
+  },
+  "accounts": 120,
+  "total": {
+    "count": 14400,
+    "ok": 14400,
+    "p50": 262,
+    "p95": 866,
+    "p99": 991,
+    "max": 1855,
+    "errors": {}
+  },
+  "resources": {
+    "peakRssMiB": {
+      "api": 167.1,
+      "rag": 95.4,
+      "next": 922.2
+    },
+    "peakCpuPercent": 51.4,
+    "samples": 312
+  }
+}

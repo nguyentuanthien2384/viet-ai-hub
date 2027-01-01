@@ -1,0 +1,15 @@
+*
+!requirements.txt
+!*.py
+!embeddings/
+!embeddings/*.py
+!rag/
+!rag/*.py
+!reflection/
+!reflection/*.py
+!semantic_router/
+!semantic_router/*.py
+!data/
+!data/products.sample.json
+**/__pycache__/
+**/.env*
