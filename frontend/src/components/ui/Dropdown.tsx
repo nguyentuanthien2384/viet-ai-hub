@@ -29,7 +29,7 @@ import { IButtonProps } from '@/components/ui/Button';
 import Icon from '@/components/icon/Icon';
 
 export interface IDropdownProps extends HTMLAttributes<HTMLElement> {
-	children: ReactElement<IDropdownToggleProps>[] | ReactElement<IDropdownMenuProps>[];
+	children: ReactElement<IDropdownToggleProps | IDropdownMenuProps>[];
 	className?: string;
 	/* If you want to interfere with the open-closed state, you can use it by defining the state. */
 	isOpen?: boolean | null;
@@ -64,16 +64,11 @@ const Dropdown: FC<IDropdownProps> = (props) => {
 				data-component-name='Dropdown'
 				ref={dropdownRef}
 				className={classNames(classes, className)}>
-				{children.map((child: ReactElement, index: number) =>
-					// @ts-ignore
-					['DropdownMenu', 'DropdownToggle'].includes(child.type.displayName as string)
-						? cloneElement(child, {
-								isOpen: isOpen !== null && !!setIsOpen ? isOpen : state,
-								setIsOpen: isOpen !== null && !!setIsOpen ? setIsOpen : setState,
-								// eslint-disable-next-line react/no-array-index-key
-								key: index,
-							})
-						: child,
+				{React.Children.map(children, (child) =>
+					cloneElement<IDropdownMenuProps | IDropdownToggleProps>(child, {
+						isOpen: isOpen !== null && !!setIsOpen ? isOpen : state,
+						setIsOpen: isOpen !== null && !!setIsOpen ? setIsOpen : setState,
+					}),
 				)}
 			</Tag>
 		</Manager>

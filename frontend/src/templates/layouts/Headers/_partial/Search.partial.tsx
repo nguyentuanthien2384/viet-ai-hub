@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useFormik } from 'formik';
 import Link from 'next/link';
 import { componentsPages } from '@/config/pages.config';
@@ -28,27 +29,36 @@ function escapeRegExp(input: string): string {
 	return input.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function HighlightText({ text, query }: { text: string; query: string }) {
+const HighlightText = ({ text, query }: { text: string; query: string }) => {
 	const trimmed = query.trim();
-	if (!trimmed) return <>{text}</>;
-	const regex = new RegExp(`(${escapeRegExp(trimmed)})`, 'gi');
-	const parts = text.split(regex);
+	if (!trimmed) return <span>{text}</span>;
+	const hits = Array.from(text.matchAll(new RegExp(escapeRegExp(trimmed), 'gi')));
+	let offset = 0;
+	const result = hits.map((hit) => {
+		const start = hit.index;
+		const before = text.slice(offset, start);
+		offset = start + hit[0].length;
+		return (
+			<React.Fragment key={start}>
+				{before}
+				<mark className='rounded bg-amber-500/40 px-0.5 text-zinc-950 dark:text-white'>
+					{hit[0]}
+				</mark>
+			</React.Fragment>
+		);
+	});
 	return (
 		<>
-			{parts.map((part, idx) =>
-				idx % 2 === 1 ? (
-					<span key={idx} className='rounded bg-amber-500/40 px-0.5 text-zinc-950 dark:text-white'>
-						{part}
-					</span>
-				) : (
-					<React.Fragment key={idx}>{part}</React.Fragment>
-				),
-			)}
+			{result}
+			{text.slice(offset)}
 		</>
 	);
-}
+};
 
 const SearchPartial = () => {
+	const inputRef = useRef<HTMLInputElement>(null);
+	const { i18n } = useTranslation();
+	const en = i18n.language === 'en';
 	const ref = useRef<HTMLDivElement>(null);
 	const [domRect] = useDomRect(ref);
 	const [modalStatus, setModalStatus] = useState<boolean>(false);
@@ -67,8 +77,8 @@ const SearchPartial = () => {
 			{
 				id: 'ai-dashboard',
 				to: '/ai/dashboard',
-				text: 'Tổng quan AI Hub',
-				subtitle: 'Trang chủ điều khiển và trạng thái hệ thống',
+				text: en ? 'AI Hub overview' : 'Tổng quan AI Hub',
+				subtitle: en ? 'Services and tools' : 'Trang chủ điều khiển và trạng thái hệ thống',
 				icon: 'HeroSquares2X2',
 				category: 'AI Hub',
 				isAi: true,
@@ -76,8 +86,8 @@ const SearchPartial = () => {
 			...AI_MODULES.map((mod) => ({
 				id: `ai-${mod.id}`,
 				to: mod.to,
-				text: mod.title,
-				subtitle: mod.shortDesc,
+				text: en ? mod.enTitle : mod.title,
+				subtitle: en ? mod.enShortDesc : mod.shortDesc,
 				icon: mod.icon,
 				category: mod.status === 'preview' ? 'AI Preview' : 'AI Tool',
 				isAi: true,
@@ -95,7 +105,7 @@ const SearchPartial = () => {
 				category: 'Integrated',
 			})),
 		],
-		[],
+		[en],
 	);
 
 	const query = formik.values.searchField.trim().toLowerCase();
@@ -122,7 +132,7 @@ const SearchPartial = () => {
 			color='red'
 			size='sm'
 			rounded='rounded'
-			aria-label='Xoá tìm kiếm'
+			aria-label={en ? 'Clear search' : 'Xoá tìm kiếm'}
 			onClick={() => {
 				formik.setFieldValue('searchField', '').catch(() => {});
 			}}
@@ -139,7 +149,6 @@ const SearchPartial = () => {
 		</Button>
 	);
 
-	const inputRef = useRef<HTMLInputElement>(null);
 	useEffect(() => {
 		const handleKeyPress = (event: KeyboardEvent) => {
 			if (event.key.toLowerCase() === 'k' && (event.metaKey || event.ctrlKey)) {
@@ -161,7 +170,7 @@ const SearchPartial = () => {
 			result.map((item) => (
 				<Link
 					key={item.id}
-					href={item.to}
+					href={en ? `/en${item.to}` : item.to}
 					onClick={clearSearch}
 					className='flex items-center gap-3 rounded-lg px-2 py-2.5 transition hover:bg-zinc-100 dark:hover:bg-zinc-900'>
 					<Icon
@@ -187,7 +196,7 @@ const SearchPartial = () => {
 			))
 		) : (
 			<div className='py-4 text-center text-sm text-zinc-500'>
-				Không tìm thấy công cụ phù hợp.
+				{en ? 'No matching tools.' : 'Không tìm thấy công cụ phù hợp.'}
 			</div>
 		);
 
@@ -202,7 +211,9 @@ const SearchPartial = () => {
 				<Input
 					ref={inputRef}
 					name='searchField'
-					placeholder='Tìm công cụ AI, trang UI... (Ctrl+K)'
+					placeholder={
+						en ? 'Find tools or pages...' : 'Tìm công cụ AI, trang UI... (Ctrl+K)'
+					}
 					className='min-w-[22rem]'
 					value={formik.values.searchField}
 					onChange={formik.handleChange}
@@ -223,23 +234,25 @@ const SearchPartial = () => {
 				variant='outline'
 				color='zinc'
 				className='sm:hidden'
-				aria-label='Tìm kiếm'
+				aria-label={en ? 'Search' : 'Tìm kiếm'}
 				onClick={() => setModalStatus(true)}
 			/>
 			<Modal isOpen={modalStatus} setIsOpen={setModalStatus}>
-				<ModalHeader>Tìm kiếm nhanh</ModalHeader>
+				<ModalHeader>{en ? 'Quick search' : 'Tìm kiếm nhanh'}</ModalHeader>
 				<ModalBody>
 					<FieldWrap firstSuffix={leftContent} lastSuffix={rightContent} className='z-20'>
 						<Input
 							name='searchField'
-							placeholder='Tìm công cụ AI...'
+							placeholder={en ? 'Find an AI tool...' : 'Tìm công cụ AI...'}
 							value={formik.values.searchField}
 							onChange={formik.handleChange}
 							autoComplete='off'
 						/>
 					</FieldWrap>
 					{formik.values.searchField && (
-						<div className='mt-3 max-h-80 space-y-1 overflow-auto'>{renderResults()}</div>
+						<div className='mt-3 max-h-80 space-y-1 overflow-auto'>
+							{renderResults()}
+						</div>
 					)}
 				</ModalBody>
 			</Modal>

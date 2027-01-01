@@ -41,8 +41,7 @@ const CustomerClient = () => {
 	const { i18n } = useTranslation();
 
 	const isNewItem = id === 'new';
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [isSaving, setIsSaving] = useState<boolean>(false);
+	const isSaving = false;
 
 	const userDb: TUser | undefined = usersDb.find((i) => i.id === id);
 

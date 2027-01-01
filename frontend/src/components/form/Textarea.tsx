@@ -12,8 +12,7 @@ export type TTextareaVariants = 'solid';
 export type TTextareaDimension = 'xs' | 'sm' | 'default' | 'lg' | 'xl';
 
 interface ITextareaProps
-	extends TextareaHTMLAttributes<HTMLTextAreaElement>,
-		Partial<IValidationBaseProps> {
+	extends TextareaHTMLAttributes<HTMLTextAreaElement>, Partial<IValidationBaseProps> {
 	borderWidth?: TBorderWidth;
 	className?: string;
 	color?: TColors;

@@ -22,7 +22,7 @@ import Portal from '@/components/layouts/Portal/Portal';
 import themeConfig from '@/config/theme.config';
 import CloseButton from '@/components/ui/CloseButton';
 
-type TModalCustomSize = string | number;
+type TModalCustomSize = (string & NonNullable<unknown>) | number;
 type TModalStableSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 export type TModalSize = TModalStableSize | TModalCustomSize;
 
@@ -152,7 +152,7 @@ const BackDrop = () => {
 		initial: { opacity: 0 },
 		animate: { opacity: 1 },
 		exit: { opacity: 0 },
-		transition: { ease: 'easeInOut', duration: 0.3 },
+		transition: { ease: 'easeInOut' as const, duration: 0.3 },
 	};
 	return (
 		<motion.div
@@ -329,7 +329,7 @@ const Modal: FC<IModalProps> = (props) => {
 				initial: { opacity: 0, y: '-50%' },
 				animate: { opacity: 1, x: '0%', y: '0%' },
 				exit: { opacity: 0, y: '-50%' },
-				transition: { ease: 'easeInOut', duration: 0.3 },
+				transition: { ease: 'easeInOut' as const, duration: 0.3 },
 			}
 		: null;
 

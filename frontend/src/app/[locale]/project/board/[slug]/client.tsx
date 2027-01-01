@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from 'react';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
-import { useParams } from 'next/navigation';
 import TColumnsData from '@/app/[locale]/project/_types/columns.type';
 import tasksDb, { TTasks } from '@/mocks/db/tasks.db';
 import { DragDropContext, DropResult } from '@hello-pangea/dnd';
@@ -18,9 +17,6 @@ import BoardPartial from '@/app/[locale]/project/_partial/Board.partial';
 import ColumnsPartial from '@/app/[locale]/project/_partial/Columns.partial';
 
 const ProjectBoardClient = () => {
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const { slug: id } = useParams();
-
 	const [globalFilter, setGlobalFilter] = useState<string>('');
 
 	const columnsData: TColumnsData = {

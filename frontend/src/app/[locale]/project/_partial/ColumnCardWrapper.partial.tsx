@@ -12,7 +12,7 @@ interface IColumnCardWrapperPartialProps {
 	columnKey: string;
 	columnsData: TColumnsData;
 	tasksData: TTasks;
-	setTasksData(...args: unknown[]): unknown;
+	setTasksData: React.Dispatch<React.SetStateAction<TTasks>>;
 }
 const ColumnCardWrapperPartial: FC<IColumnCardWrapperPartialProps> = ({
 	columnKey,

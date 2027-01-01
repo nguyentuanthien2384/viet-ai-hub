@@ -33,16 +33,15 @@ const LanguageSelectorPartial = () => {
 		const days = 30;
 		const date = new Date();
 		date.setTime(date.getTime() + days * 24 * 60 * 60 * 1000);
-		const expires = `; expires=${date.toUTCString()}`;
+		const expires = date.toUTCString();
 		document.cookie = `NEXT_LOCALE=${newLocale};expires=${expires};path=/`;
 
 		const purePath = purePathnameUtil(currentPathname);
+		const suffix = purePath === '/' ? '' : purePath;
 		const targetPath =
 			newLocale === i18nConfig.defaultLocale && !i18nConfig.prefixDefault
 				? purePath
-				: purePath === '/'
-					? `/${newLocale}`
-					: `/${newLocale}${purePath}`;
+				: `/${newLocale}${suffix}`;
 
 		i18n.changeLanguage(newLocale)
 			.then(() => {

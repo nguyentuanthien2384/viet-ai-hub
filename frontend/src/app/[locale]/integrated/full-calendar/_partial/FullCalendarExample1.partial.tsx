@@ -1,9 +1,9 @@
-import React, { createRef, useState } from 'react';
+import React, { createRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import FullCalendar from '@fullcalendar/react';
 import dayjs from 'dayjs';
 import colors from 'tailwindcss/colors';
-import { DateSelectArg, EventApi, EventClickArg, EventContentArg } from '@fullcalendar/core';
+import { DateSelectArg, EventClickArg, EventContentArg } from '@fullcalendar/core';
 import Calendar, { TViewMode, useCalendarView } from '@/components/Calendar';
 import usersDb, { TUser } from '@/mocks/db/users.db';
 import { TIcons } from '@/types/icons.type';
@@ -168,7 +168,7 @@ const FullCalendarExample1Partial = () => {
 
 	const renderEventContent = (eventContent: EventContentArg) => {
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		const { user, ...rest }: { user?: TUser } = eventContent.event.extendedProps;
+		const { user }: { user?: TUser } = eventContent.event.extendedProps;
 
 		return (
 			<>
@@ -177,13 +177,6 @@ const FullCalendarExample1Partial = () => {
 				{eventContent.timeText && <b>{eventContent.timeText}</b>}
 			</>
 		);
-	};
-
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [currentEvents, setCurrentEvents] = useState<EventApi[]>([]);
-
-	const handleEvents = (events: EventApi[]) => {
-		setCurrentEvents(events);
 	};
 
 	return (
@@ -229,7 +222,6 @@ const FullCalendarExample1Partial = () => {
 					select={handleDateSelect}
 					eventContent={renderEventContent}
 					eventClick={handleEventClick}
-					eventsSet={handleEvents}
 					eventClassNames='truncate'
 				/>
 			</CardBody>

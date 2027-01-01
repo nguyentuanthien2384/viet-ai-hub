@@ -14,7 +14,7 @@ function getCachedInstance(locale: string, namespaces: string[]): i18nInterface 
 		instance = createI18nInstance(locale, namespaces);
 		instanceCache.set(key, instance);
 	} else if (instance.language !== locale) {
-		void instance.changeLanguage(locale);
+		instance.changeLanguage(locale).catch(() => {});
 	}
 	return instance;
 }
@@ -23,6 +23,7 @@ const TranslationsProvider = ({
 	children,
 	locale,
 	namespaces,
+	fallback,
 }: {
 	children: ReactNode;
 	locale: string;
@@ -35,6 +36,7 @@ const TranslationsProvider = ({
 		[locale, nsKey],
 	);
 
+	if (!instance.isInitialized) return fallback || null;
 	return (
 		<I18nextProvider i18n={instance} defaultNS={namespaces[0]}>
 			{children}

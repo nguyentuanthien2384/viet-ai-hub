@@ -44,7 +44,7 @@ const Radio: FC<IRadioProps> = (props) => {
 		label,
 		name,
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		rounded = themeConfig.rounded,
+		rounded = 'rounded-full',
 		selectedValue,
 		dimension = 'default',
 		value,
@@ -86,7 +86,7 @@ const Radio: FC<IRadioProps> = (props) => {
 	const radioClasses = classNames(
 		'peer',
 		'cursor-pointer appearance-none',
-		'rounded-full',
+		rounded,
 		// border
 		'border-zinc-100 dark:border-zinc-800',
 		// hover:border
@@ -166,7 +166,6 @@ export const RadioGroup: FC<IRadioGroupProps> = (props) => {
 		isInline = false,
 		isTouched = false,
 		isValid = false,
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		isValidMessage = true,
 		validFeedback,
 		...rest
@@ -182,6 +181,9 @@ export const RadioGroup: FC<IRadioGroupProps> = (props) => {
 					validFeedback,
 					isValidMessage: false,
 				}),
+			)}
+			{isValidMessage && isTouched && (
+				<div className='mt-1 text-xs'>{isValid ? validFeedback : invalidFeedback}</div>
 			)}
 		</div>
 	);

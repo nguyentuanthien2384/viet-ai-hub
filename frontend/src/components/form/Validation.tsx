@@ -9,7 +9,7 @@ export interface IValidationBaseProps {
 }
 
 interface IValidationProps extends IValidationBaseProps {
-	children: ReactElement;
+	children: ReactElement<Partial<IValidationBaseProps>>;
 }
 const Validation: FC<IValidationProps> = (props) => {
 	const {

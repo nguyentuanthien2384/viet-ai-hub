@@ -56,10 +56,10 @@ const MdViewer: FC<IMdViewerProps> = (props) => {
 						// eslint-disable-next-line react/no-unstable-nested-components
 						code({ node, className, children, ...rest }) {
 							const match = /language-(\w+)/.exec(className || '');
-							return match ? (
+							return match && typeof children === 'string' ? (
 								<CodeBlockHighlighter
 									language={match[1]}
-									code={String(children).replace(/\n$/, '')}
+									code={children.replace(/\n$/, '')}
 								/>
 							) : (
 								<code className={classNames(className, classes)} {...rest}>

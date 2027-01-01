@@ -41,7 +41,11 @@ const User: FC<IUserProps> = (props) => {
 	const { roundedCustom } = useRoundedSize('rounded-xl');
 
 	return (
-		<div data-component-name='User' className={classNames('relative', className)} {...rest}>
+		<div
+			aria-busy={isLoading}
+			data-component-name='User'
+			className={classNames('relative', className)}
+			{...rest}>
 			<div
 				className={classNames(
 					'mb-2 min-w-[4.5rem] overflow-hidden rounded-xl bg-zinc-100 dark:bg-zinc-950',

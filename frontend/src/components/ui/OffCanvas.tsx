@@ -47,8 +47,7 @@ interface IOffCanvasHeaderClonedProps {
 	titleId?: string;
 }
 interface IOffCanvasHeaderProps
-	extends HTMLAttributes<HTMLDivElement>,
-		IOffCanvasHeaderClonedProps {
+	extends HTMLAttributes<HTMLDivElement>, IOffCanvasHeaderClonedProps {
 	children: ReactNode;
 	className?: string;
 }
@@ -144,7 +143,7 @@ const BackDrop = () => {
 		initial: { opacity: 0 },
 		animate: { opacity: 1 },
 		exit: { opacity: 0 },
-		transition: { ease: 'easeInOut', duration: 0.3 },
+		transition: { ease: 'easeInOut' as const, duration: 0.3 },
 	};
 	return (
 		<motion.div
@@ -192,10 +191,10 @@ const Dialog = forwardRef<HTMLDivElement, IDialogProps>((props, ref) => {
 	const classes = classNames(
 		'pointer-events-none fixed w-full h-full shadow-2xl',
 		{
-			'max-w-[30rem]': ['right', 'left'].includes(position as TOffCanvasPositionHorizontal),
+			'max-w-[30rem]': ['right', 'left'].includes(position),
 			'left-0': position === 'left',
 			'right-0': position === 'right',
-			'max-h-[30rem]': ['top', 'bottom'].includes(position as TOffCanvasPositionVertical),
+			'max-h-[30rem]': ['top', 'bottom'].includes(position),
 			'top-0': position === 'top',
 			'bottom-0': position === 'bottom',
 		},
@@ -279,7 +278,7 @@ const OffCanvas: FC<IOffCanvasProps> = (props) => {
 	const animationProps = isAnimation
 		? {
 				animate: { opacity: 1, x: '0%', y: '0%' },
-				transition: { ease: 'easeInOut', duration: 0.3 },
+				transition: { ease: 'easeInOut' as const, duration: 0.3 },
 			}
 		: null;
 

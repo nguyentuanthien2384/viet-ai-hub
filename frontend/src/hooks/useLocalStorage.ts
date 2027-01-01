@@ -15,7 +15,7 @@ const useLocalStorage = (keyName: string, defaultValue: string | null) => {
 			}
 			window.localStorage.setItem(keyName, JSON.stringify(defaultValue));
 			return defaultValue;
-		} catch (err) {
+		} catch {
 			return defaultValue;
 		}
 	});
@@ -25,8 +25,8 @@ const useLocalStorage = (keyName: string, defaultValue: string | null) => {
 			try {
 				window.localStorage.setItem(keyName, JSON.stringify(newValue));
 				resolve(true);
-			} catch (err) {
-				/* empty */
+			} catch {
+				resolve(false);
 			}
 			setStoredValue(newValue);
 		});

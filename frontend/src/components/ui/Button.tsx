@@ -1,4 +1,4 @@
-import React, { forwardRef, HTMLAttributes, ReactNode } from 'react';
+import React, { forwardRef, ButtonHTMLAttributes, ReactNode } from 'react';
 import classNames from 'classnames';
 import { TColors } from '@/types/colors.type';
 import { TColorIntensity } from '@/types/colorIntensities.type';
@@ -12,7 +12,7 @@ import Icon from '../icon/Icon';
 export type TButtonVariants = 'solid' | 'outline' | 'default';
 export type TButtonSize = 'xs' | 'sm' | 'default' | 'lg' | 'xl';
 
-export interface IButtonProps extends HTMLAttributes<HTMLButtonElement> {
+export interface IButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 	borderWidth?: TBorderWidth;
 	children?: ReactNode;
 	className?: string;
@@ -190,7 +190,13 @@ const Button = forwardRef<HTMLButtonElement, IButtonProps>((props, ref) => {
 	);
 
 	return (
-		<button ref={ref} data-component-name='Button' type='button' className={classes} {...rest}>
+		<button
+			ref={ref}
+			data-component-name='Button'
+			type='button'
+			className={classes}
+			{...rest}
+			disabled={isDisable || isLoading || rest.disabled}>
 			{(!!icon || isLoading) && (
 				<Icon
 					icon={isLoading ? 'DuoLoading' : (icon as TIcons)}

@@ -16,7 +16,7 @@ const ReactSimpleMapsExample1Partial = () => {
 		csv('/data.csv')
 			.then((cities) => {
 				// @ts-ignore
-				const sortedCities = sortBy(cities, (o) => -o.population);
+				const sortedCities = sortBy(cities, (o) => -Number(o.population));
 				setMaxValue(sortedCities[0].population);
 				// @ts-ignore
 				setData(sortedCities);

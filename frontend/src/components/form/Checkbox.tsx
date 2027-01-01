@@ -20,8 +20,7 @@ export type TCheckboxVariants = 'default' | 'switch';
 export type TCheckboxDimension = 'sm' | 'default' | 'lg' | 'xl';
 
 interface ICheckboxProps
-	extends InputHTMLAttributes<HTMLInputElement>,
-		Partial<IValidationBaseProps> {
+	extends InputHTMLAttributes<HTMLInputElement>, Partial<IValidationBaseProps> {
 	checked?: boolean;
 	className?: string;
 	color?: TColors;
@@ -194,7 +193,6 @@ export const CheckboxGroup: FC<ICheckboxGroupProps> = (props) => {
 		isInline = false,
 		isTouched = false,
 		isValid = false,
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		isValidMessage = true,
 		validFeedback,
 		...rest
@@ -210,6 +208,9 @@ export const CheckboxGroup: FC<ICheckboxGroupProps> = (props) => {
 					validFeedback,
 					isValidMessage: false,
 				}),
+			)}
+			{isValidMessage && isTouched && (
+				<div className='mt-1 text-xs'>{isValid ? validFeedback : invalidFeedback}</div>
 			)}
 		</div>
 	);

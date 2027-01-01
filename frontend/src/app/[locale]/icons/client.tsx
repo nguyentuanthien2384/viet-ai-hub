@@ -2,7 +2,7 @@
 
 import React, { useRef } from 'react';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
-import useScrollSpy from 'react-use-scrollspy';
+import useScrollSpy from '@/hooks/useScrollSpy';
 import Subheader, { SubheaderLeft } from '@/components/layouts/Subheader/Subheader';
 import Breadcrumb from '@/components/layouts/Breadcrumb/Breadcrumb';
 import Container from '@/components/layouts/Container/Container';

@@ -56,8 +56,8 @@ interface IRichTextProps extends HTMLAttributes<HTMLDivElement> {
 	validFeedback?: string;
 	rounded?: TRounded;
 	variant?: TRichTextVariants;
-	value: Descendant[] | [];
-	handleChange: Dispatch<SetStateAction<Descendant[] | []>>;
+	value: Descendant[];
+	handleChange: Dispatch<SetStateAction<Descendant[]>>;
 	placeholder?: string;
 }
 const RichText: FC<IRichTextProps> = (props) => {
@@ -69,7 +69,6 @@ const RichText: FC<IRichTextProps> = (props) => {
 		invalidFeedback,
 		isTouched = false,
 		isValid = false,
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		isValidMessage = true,
 		rounded = themeConfig.rounded,
 		validFeedback,
@@ -203,6 +202,9 @@ const RichText: FC<IRichTextProps> = (props) => {
 					className='p-4 outline-0'
 				/>
 			</Slate>
+			{isValidMessage && isTouched && (
+				<div className='mt-1 text-xs'>{isValid ? validFeedback : invalidFeedback}</div>
+			)}
 		</div>
 	);
 };

@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from 'react';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
-import useScrollSpy from 'react-use-scrollspy';
+import useScrollSpy from '@/hooks/useScrollSpy';
 import Alert, { TAlertVariants } from '@/components/ui/Alert';
 import ButtonGroup from '@/components/ui/ButtonGroup';
 import Button from '@/components/ui/Button';

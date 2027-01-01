@@ -16,7 +16,7 @@ interface IColumnCardPartialProps {
 	// columnsData: TColumnsData;
 	task: TTask;
 	tasksData: TTasks;
-	setTasksData(...args: unknown[]): unknown;
+	setTasksData: React.Dispatch<React.SetStateAction<TTasks>>;
 	index: number;
 }
 const ColumnCardPartial: FC<IColumnCardPartialProps> = ({

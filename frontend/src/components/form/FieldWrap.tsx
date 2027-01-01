@@ -12,7 +12,7 @@ import useDomRect from '@/hooks/useDomRect';
 import { IValidationBaseProps } from '@/components/form/Validation';
 
 interface IFieldWrapProps extends HTMLAttributes<HTMLDivElement>, Partial<IValidationBaseProps> {
-	children: ReactElement;
+	children: ReactElement<Partial<IValidationBaseProps> & { style?: React.CSSProperties }>;
 	className?: string;
 	firstSuffix?: ReactNode;
 	lastSuffix?: ReactNode;
@@ -60,11 +60,15 @@ const FieldWrap = forwardRef<HTMLDivElement, IFieldWrapProps>((props, ref) => {
 				invalidFeedback,
 				style: {
 					paddingLeft:
-						(firstSuffix && isLTR && domFirstRect?.width) ||
-						(lastSuffix && !isLTR && domLastRect?.width),
+						Number(
+							(firstSuffix && isLTR && domFirstRect?.width) ||
+								(lastSuffix && !isLTR && domLastRect?.width),
+						) || undefined,
 					paddingRight:
-						(firstSuffix && !isLTR && domFirstRect?.width) ||
-						(lastSuffix && isLTR && domLastRect?.width),
+						Number(
+							(firstSuffix && !isLTR && domFirstRect?.width) ||
+								(lastSuffix && isLTR && domLastRect?.width),
+						) || undefined,
 				},
 			})}
 			{lastSuffix && (

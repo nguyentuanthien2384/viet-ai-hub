@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import Link from 'next/link';
 import Visible from '../../../../components/utils/Visible';
 import Icon from '../../../../components/icon/Icon';
@@ -7,10 +8,11 @@ import LogoTemplate from '../../Logo/Logo.template';
 
 const LogoAndAsideTogglePart = () => {
 	const { asideStatus, setAsideStatus } = useAsideStatus();
+	const en = useTranslation().i18n.language === 'en';
 	return (
 		<>
 			<Visible is={asideStatus}>
-				<Link href='/' aria-label='Logo'>
+				<Link href={en ? '/en' : '/'} aria-label='Logo'>
 					<LogoTemplate className='h-12' />
 				</Link>
 			</Visible>

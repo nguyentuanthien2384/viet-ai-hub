@@ -209,7 +209,7 @@ export const NavItem: FC<INavItemProps> = (props) => {
 						<Link
 							href={to}
 							className={
-								purePath === to
+								purePath === purePathnameUtil(to)
 									? classNames(
 											navItemClasses.default,
 											navItemClasses.active,
@@ -228,7 +228,7 @@ export const NavItem: FC<INavItemProps> = (props) => {
 							href={to}
 							onClick={() => setAsideStatus(false)}
 							className={
-								purePath === to
+								purePath === purePathnameUtil(to)
 									? classNames(
 											navItemClasses.default,
 											navItemClasses.active,
@@ -439,7 +439,7 @@ export const NavUser: FC<INavUserProps> = (props) => {
 						<Link
 							href={to}
 							className={
-								purePath === to
+								purePath === purePathnameUtil(to)
 									? classNames(
 											navItemClasses.default,
 											navItemClasses.active,
@@ -458,7 +458,7 @@ export const NavUser: FC<INavUserProps> = (props) => {
 							href={to}
 							onClick={() => setAsideStatus(false)}
 							className={
-								purePath === to
+								purePath === purePathnameUtil(to)
 									? classNames(
 											navItemClasses.default,
 											navItemClasses.active,
@@ -531,7 +531,9 @@ const Nav: FC<INavProps> = (props) => {
 	const locale = useCurrentLocale(i18nConfig);
 
 	return (
-		<TranslationsProvider namespaces={i18nNamespaces} locale={locale || i18nConfig.defaultLocale}>
+		<TranslationsProvider
+			namespaces={i18nNamespaces}
+			locale={locale || i18nConfig.defaultLocale}>
 			<nav data-component-name='Nav' className={classNames(className)} {...rest}>
 				<ul>{children}</ul>
 			</nav>

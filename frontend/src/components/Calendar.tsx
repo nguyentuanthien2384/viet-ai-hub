@@ -19,7 +19,7 @@ import arLocale from '@fullcalendar/core/locales/ar';
 import { useTranslation } from 'react-i18next';
 import themeConfig from '../config/theme.config';
 
-export type TViewMode = 'dayGridMonth' | 'timeGridWeek' | 'timeGridDay' | 'listWeek' | string;
+export type TViewMode = string;
 
 interface ICalendarProps extends Partial<CalendarOptions> {
 	viewMode?: TViewMode;
@@ -104,7 +104,7 @@ const Calendar = forwardRef<FullCalendar, ICalendarProps>((props, ref) => {
 });
 Calendar.displayName = 'Calendar';
 
-export const useCalendarView = (ref: RefObject<FullCalendar>) => {
+export const useCalendarView = (ref: RefObject<FullCalendar | null>) => {
 	const [viewMode, setViewMode] = useState<TViewMode>('dayGridMonth');
 
 	const changeViewMode = (newViewMode: TViewMode) => {

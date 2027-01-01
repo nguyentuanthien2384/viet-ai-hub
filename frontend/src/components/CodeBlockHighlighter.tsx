@@ -27,4 +27,3 @@ const CodeBlockHighlighter: FC<ICodeBlockHighlighterProps> = ({ language, code }
 };
 
 export default CodeBlockHighlighter;
-

@@ -6,7 +6,7 @@ type ILogoTemplateProps = HTMLAttributes<HTMLDivElement>;
 const LogoTemplate: FC<ILogoTemplateProps> = ({ className, ...rest }) => {
 	return (
 		<div
-			className={classNames('inline-flex items-center gap-2.5 select-none', className)}
+			className={classNames('inline-flex select-none items-center gap-2.5', className)}
 			{...rest}>
 			<svg
 				xmlns='http://www.w3.org/2000/svg'
@@ -30,7 +30,7 @@ const LogoTemplate: FC<ILogoTemplateProps> = ({ className, ...rest }) => {
 				<span className='bg-gradient-to-r from-blue-600 via-violet-600 to-pink-600 bg-clip-text text-lg font-bold tracking-tight text-transparent'>
 					Viet AI Hub
 				</span>
-				<span className='mt-0.5 text-[10px] font-medium tracking-wider text-zinc-500 uppercase'>
+				<span className='mt-0.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500'>
 					Unified AI Platform
 				</span>
 			</div>

@@ -14,7 +14,7 @@ import ColumnCardWrapperPartial from './ColumnCardWrapper.partial';
 interface IColumnsPartialProps {
 	tasksData: TTasks;
 	columnsData: TColumnsData;
-	setTasksData(...args: unknown[]): unknown;
+	setTasksData: React.Dispatch<React.SetStateAction<TTasks>>;
 }
 const ColumnsPartial: FC<IColumnsPartialProps> = ({ tasksData, columnsData, setTasksData }) => {
 	return (

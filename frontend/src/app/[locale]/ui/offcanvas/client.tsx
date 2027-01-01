@@ -4,7 +4,7 @@ import React, { useRef, useState } from 'react';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
 import Subheader, { SubheaderLeft } from '@/components/layouts/Subheader/Subheader';
 import Breadcrumb from '@/components/layouts/Breadcrumb/Breadcrumb';
-import useScrollSpy from 'react-use-scrollspy';
+import useScrollSpy from '@/hooks/useScrollSpy';
 import Button from '@/components/ui/Button';
 import Container from '@/components/layouts/Container/Container';
 import Doc, { DocContent, DocNav } from '@/templates/for-demo/Doc';

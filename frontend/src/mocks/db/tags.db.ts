@@ -1,4 +1,4 @@
-type TTagKEY = 'new' | 'sale' | 'taxFree' | 'freeShipping' | string;
+type TTagKEY = string;
 export type TTag = {
 	id: string;
 	name: string;

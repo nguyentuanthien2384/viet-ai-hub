@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
 import { useParams } from 'next/navigation';
 import rolesDb from '@/mocks/db/roles.db';
@@ -26,8 +26,7 @@ import Link from 'next/link';
 const RoleClient = () => {
 	const { slug: id } = useParams();
 
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [isSaving, setIsSaving] = useState<boolean>(false);
+	const isSaving = false;
 
 	const roleDb = rolesDb.find((i) => i.id === id);
 
@@ -140,81 +139,56 @@ const RoleClient = () => {
 															e.target.value,
 														)
 													}
-													// @ts-ignore
-													//  eslint-disable-next-line @typescript-eslint/restrict-template-expressions
-													value={formik.values.modules[`${module.id}`]}
+													value={formik.values.modules?.[module.id] ?? 0}
 												/>
-												{['read', 'write', 'execute'].map((i) => {
-													return (
-														<Checkbox
-															className='col-span-3'
-															variant='switch'
-															key={i}
-															id={`${module.id}-${i}`}
-															name={i}
-															label={
-																i.charAt(0).toUpperCase() +
-																i.slice(1)
-															}
-															onChange={() => {
-																// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-																const newValues = {
-																	...PERMISSION?.[
-																		// @ts-ignore
-																		// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-																		formik.values?.modules?.[
-																			`${module.id}`
-																		]
-																	],
-																	// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access,@typescript-eslint/no-unsafe-assignment
-																	[`${i}`]:
-																		// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-																		!PERMISSION?.[
-																			// @ts-ignore
-																			// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-																			formik.values
-																				?.modules?.[
-																				`${module.id}`
-																			]
-																		]?.[`${i}`],
-																};
-																const filteredPermissions =
-																	Object.values(PERMISSION).find(
-																		(permission) => {
-																			return (
-																				permission.read ===
-																					// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-																					newValues.read &&
-																				permission.write ===
-																					// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-																					newValues.write &&
-																				permission.execute ===
-																					// eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-																					newValues.execute
-																			);
-																		},
-																	)?.value;
-																formik
-																	.setFieldValue('modules', {
-																		...formik.values?.modules,
-																		[`${module.id}`]:
-																			filteredPermissions,
-																	})
-																	.then(() => {})
-																	.catch(() => {});
-															}}
-															checked={
-																// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
-																PERMISSION?.[
-																	// @ts-ignore
-																	formik.values?.modules?.[
-																		`${module.id}`
-																	]
-																]?.[`${i}`]
-															}
-														/>
-													);
-												})}
+												{(['read', 'write', 'execute'] as const).map(
+													(i) => {
+														const current =
+															PERMISSION[
+																formik.values.modules?.[
+																	module.id
+																] ?? 0
+															];
+														return (
+															<Checkbox
+																className='col-span-3'
+																variant='switch'
+																key={i}
+																id={`${module.id}-${i}`}
+																name={i}
+																label={
+																	i.charAt(0).toUpperCase() +
+																	i.slice(1)
+																}
+																onChange={() => {
+																	const updated = {
+																		...current,
+																		[i]: !current[i],
+																	};
+																	const match = Object.values(
+																		PERMISSION,
+																	).find(
+																		(p) =>
+																			p.read ===
+																				updated.read &&
+																			p.write ===
+																				updated.write &&
+																			p.execute ===
+																				updated.execute,
+																	);
+																	if (match)
+																		formik
+																			.setFieldValue(
+																				`modules.${module.id}`,
+																				match.value,
+																			)
+																			.catch(() => {});
+																}}
+																checked={current[i]}
+															/>
+														);
+													},
+												)}
 											</div>
 										</div>
 									))}

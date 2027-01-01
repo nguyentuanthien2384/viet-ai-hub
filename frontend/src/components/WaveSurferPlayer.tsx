@@ -4,7 +4,10 @@ import colors from 'tailwindcss/colors';
 import Button from './ui/Button';
 import themeConfig from '../config/theme.config';
 
-const useWavesurfer = (containerRef: RefObject<HTMLDivElement>, options: WaveSurferOptions) => {
+const useWavesurfer = (
+	containerRef: RefObject<HTMLDivElement | null>,
+	options: WaveSurferOptions,
+) => {
 	const [wavesurfer, setWavesurfer] = useState<WaveSurfer | null>(null);
 
 	// Initialize wavesurfer when the container mounts
@@ -40,8 +43,8 @@ const WaveSurferPlayer = (props: WaveSurferOptions) => {
 
 	// On play button click
 	const onPlayClick = useCallback(() => {
-		// eslint-disable-next-line @typescript-eslint/no-unused-expressions
-		wavesurfer?.isPlaying() ? wavesurfer.pause() : wavesurfer?.play();
+		if (wavesurfer?.isPlaying()) wavesurfer.pause();
+		else wavesurfer?.play().catch(() => setIsPlaying(false));
 	}, [wavesurfer]);
 
 	// Initialize wavesurfer when the container mounts

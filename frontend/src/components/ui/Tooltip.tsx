@@ -89,17 +89,25 @@ const Tooltip: FC<ITooltipProps> = (props) => {
 							)}
 						</span>
 					) : (
-						cloneElement(children as ReactElement, {
-							'data-component-name': `${getComponentName(
-								children,
-							)} is cloned with Tooltip`,
-							// @ts-ignore
-							ref: (node: HTMLElement) => setReferenceRef(node, ref),
-							// @ts-ignore
-							// eslint-disable-next-line @typescript-eslint/no-unsafe-argument,@typescript-eslint/no-unsafe-member-access
-							className: classNames('cursor-pointer', children.props.className),
-							...REFERENCE_PROPS,
-						})
+						cloneElement(
+							children as ReactElement<
+								React.HTMLAttributes<HTMLElement> &
+									React.RefAttributes<HTMLElement> & {
+										'data-component-name'?: string;
+									}
+							>,
+							{
+								'data-component-name': `${getComponentName(
+									children,
+								)} is cloned with Tooltip`,
+								// @ts-ignore
+								ref: (node: HTMLElement) => setReferenceRef(node, ref),
+								// @ts-ignore
+								// eslint-disable-next-line @typescript-eslint/no-unsafe-argument,@typescript-eslint/no-unsafe-member-access
+								className: classNames('cursor-pointer', children.props.className),
+								...REFERENCE_PROPS,
+							},
+						)
 					)
 				}
 			</Reference>

@@ -11,8 +11,7 @@ export type TSelectVariants = 'solid';
 export type TSelectDimension = 'xs' | 'sm' | 'default' | 'lg' | 'xl';
 
 interface ISelectProps
-	extends SelectHTMLAttributes<HTMLSelectElement>,
-		Partial<IValidationBaseProps> {
+	extends SelectHTMLAttributes<HTMLSelectElement>, Partial<IValidationBaseProps> {
 	borderWidth?: TBorderWidth;
 	className?: string;
 	children: ReactNode;

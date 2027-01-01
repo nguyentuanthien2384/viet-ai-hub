@@ -1,14 +1,7 @@
 import { TColors } from '@/types/colors.type';
 import { StaticImageData } from 'next/image';
 
-type TCategoryKEY =
-	| 'technology'
-	| 'shoes'
-	| 'stationery'
-	| 'glassware'
-	| 'fashion'
-	| 'watch'
-	| string;
+type TCategoryKEY = string;
 export type TCategory = {
 	id: string;
 	name: string;
