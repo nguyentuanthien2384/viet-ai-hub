@@ -11,6 +11,10 @@ import {
 } from '../controllers/aiDemo/postLangChainChatForAiDemo.js';
 import { createGenerateJdHandler } from '../controllers/aiDemo/generateJdForAiDemo.js';
 
+process.env.HUB_STATE_MONGODB_URI = '';
+process.env.IMAGE_PROVIDER = 'openai';
+for (const kind of ['CHAT', 'TTS', 'STT']) process.env[`${kind}_PROVIDER`] = 'openai';
+
 const reply = () => ({ statusCode: 200, status(code) { this.statusCode = code; return this; }, json(data) { this.data = data; return this; } });
 
 test('chat contract accepts user history and rejects malformed history', () => {
@@ -62,27 +66,27 @@ test('lang-chain-chat maintains isolated session memory and resets cleanly', asy
 
   try {
     let res = reply();
-    await handlerFn({ body: { sessionId: 's1', message: { role: 'user', content: 'Turn 1 A' } } }, res);
+    await handlerFn({ hubUser: 'owner', body: { sessionId: 's1', message: { role: 'user', content: 'Turn 1 A' } } }, res);
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.data, { role: 'assistant', content: 'reply-1' });
 
     res = reply();
-    await handlerFn({ body: { sessionId: 's2', message: { role: 'user', content: 'Turn 1 B' } } }, res);
+    await handlerFn({ hubUser: 'owner', body: { sessionId: 's2', message: { role: 'user', content: 'Turn 1 B' } } }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(seenPayloads[1].length, 2); // system + user B only (isolated from s1)
 
     res = reply();
-    await handlerFn({ body: { sessionId: 's1', message: { role: 'user', content: 'Turn 2 A' } } }, res);
+    await handlerFn({ hubUser: 'owner', body: { sessionId: 's1', message: { role: 'user', content: 'Turn 2 A' } } }, res);
     assert.equal(res.statusCode, 200);
     assert.equal(seenPayloads[2].length, 4); // system + user A1 + assistant 1 + user A2
 
     res = reply();
-    await handlerFn({ body: { sessionId: 's1', reset: true } }, res);
+    await handlerFn({ hubUser: 'owner', body: { sessionId: 's1', reset: true } }, res);
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.data, { ok: true, sessionId: 's1' });
 
     res = reply();
-    await handlerFn({ body: { sessionId: 's1', message: { role: 'user', content: 'After reset' } } }, res);
+    await handlerFn({ hubUser: 'owner', body: { sessionId: 's1', message: { role: 'user', content: 'After reset' } } }, res);
     assert.equal(seenPayloads[3].length, 2); // reset cleared history
   } finally {
     clearSessionStore();
@@ -115,9 +119,13 @@ test('generate-jd splits response into generated_sequences', async () => {
   }
 });
 
-test('HTTP endpoints enforce contracts, enriched health status, and segment-data 501', async () => {
+test('HTTP endpoints enforce contracts, enriched health status, and unknown routes', async () => {
   const previous = process.env.OPENAI_TOKEN;
   delete process.env.OPENAI_TOKEN;
+  const savedToken = process.env.HUB_SERVICE_TOKEN;
+  const savedLimit = process.env.AI_REQUESTS_PER_MINUTE;
+  process.env.HUB_SERVICE_TOKEN = 't'.repeat(40);
+  process.env.AI_REQUESTS_PER_MINUTE = '30';
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
@@ -125,7 +133,7 @@ test('HTTP endpoints enforce contracts, enriched health status, and segment-data
   const postJson = (pathname, body) =>
     fetch(`${baseUrl}${pathname}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-Hub-User': 'a'.repeat(64), 'X-Hub-Service': process.env.HUB_SERVICE_TOKEN },
       body: JSON.stringify(body),
     });
 
@@ -161,15 +169,71 @@ test('HTTP endpoints enforce contracts, enriched health status, and segment-data
     assert.equal((await postJson('/ai-demos/generate-jd', { title: '' })).status, 400);
     assert.equal((await postJson('/ai-demos/generate-jd', { title: 'Frontend Developer' })).status, 503);
 
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
     assert.equal((await postJson('/ai-demos/sketch-to-image', { base64: '' })).status, 400);
-    assert.equal((await postJson('/ai-demos/sketch-to-image', { base64: 'aGk=' })).status, 503);
+    assert.equal((await postJson('/ai-demos/sketch-to-image', { base64: 'aGk=' })).status, 400);
+    assert.equal((await postJson('/ai-demos/sketch-to-image', { base64: png })).status, 503);
 
-    assert.equal((await postJson('/ai-demos/replace-object', { base64Original: 'aGk=' })).status, 400);
-    assert.equal((await postJson('/ai-demos/replace-object', { base64Original: 'aGk=', prompt: 'Replace cup' })).status, 503);
+    assert.equal((await postJson('/ai-demos/replace-object', { base64Original: png })).status, 400);
+    assert.equal((await postJson('/ai-demos/replace-object', { base64Original: 'aGk=', prompt: 'Replace cup' })).status, 400);
+    assert.equal((await postJson('/ai-demos/replace-object', { base64Original: png, prompt: 'Replace cup' })).status, 503);
 
-    assert.equal((await postJson('/ai-demos/segment-data', {})).status, 501);
+    assert.equal((await postJson('/ai-demos/unknown', {})).status, 404);
+    assert.equal((await fetch(`${baseUrl}/ai-demos/chat`, {method:'POST'})).status, 401);
+    process.env.AI_REQUESTS_PER_MINUTE = '1';
+    const limited = await postJson('/ai-demos/chat', {});
+    assert.equal(limited.status, 429);
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    delete process.env.HUB_SERVICE_TOKEN;
+    assert.equal((await fetch(`${baseUrl}/ai-demos/chat`, {method:'POST'})).status, 503);
   } finally {
     await new Promise((resolve) => server.close(resolve));
+    if (savedToken === undefined) delete process.env.HUB_SERVICE_TOKEN;
+    else process.env.HUB_SERVICE_TOKEN = savedToken;
+    if (savedLimit === undefined) delete process.env.AI_REQUESTS_PER_MINUTE;
+    else process.env.AI_REQUESTS_PER_MINUTE = savedLimit;
     if (previous !== undefined) process.env.OPENAI_TOKEN = previous;
+  }
+});
+
+test('identical panel IDs are isolated by owner and late completions cannot undo reset', async () => {
+  const previous = process.env.OPENAI_TOKEN;
+  process.env.OPENAI_TOKEN = 'test-only';
+  clearSessionStore();
+  let finish;
+  const delayed = new Promise(resolve => { finish = resolve; });
+  const payloads = [];
+  const run = createLangChainChatHandler(async (_url, {body}) => {
+    const {messages} = JSON.parse(body);
+    payloads.push(messages);
+    const content = messages.at(-1).content;
+    if (content === 'slow') await delayed;
+    return Response.json({choices: [{message: {role:'assistant', content}}]});
+  });
+  const tell = async (hubUser, content) => {
+    const res = reply();
+    const body = { sessionId:'panel', ...(content ? {message:{role:'user',content}} : {reset:true}) };
+    await run({hubUser, body}, res);
+    return res.statusCode;
+  };
+  try {
+    assert.equal(await tell(undefined,'hello'),401);
+    assert.equal(await tell('first','private'),200);
+    assert.equal(await tell('second','hello'),200);
+    assert.equal(payloads[1].length,2);
+    const old=tell('first','slow');
+    assert.equal(await tell('first','concurrent'),409);
+    await tell('first');
+    await tell('first','new');
+    finish();
+    await old;
+    await tell('first','next');
+    assert.deepEqual(payloads.at(-1).slice(1).map(m=>m.content),['new','new','next']);
+    await tell('second','again');
+    assert.equal(payloads.at(-1).length,4);
+  } finally {
+    clearSessionStore();
+    if (previous === undefined) delete process.env.OPENAI_TOKEN;
+    else process.env.OPENAI_TOKEN=previous;
   }
 });
