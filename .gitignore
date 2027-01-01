@@ -96,6 +96,9 @@ lerna-debug.log*
 **/temp/
 **/uploads/
 
+# --- Local / Internal Documentation ---
+/docs/
+
 # --- OS & Editor / IDE Files ---
 **/.DS_Store
 **/.AppleDouble

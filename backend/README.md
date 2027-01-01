@@ -22,13 +22,13 @@
 
 ## 🧩 Kiến trúc & Vai trò
 
-`backend` đóng vai trò cổng giao tiếp trung gian an toàn giữa ứng dụng Web Frontend và các dịch vụ OpenAI API, sử dụng `fetch` gốc của **Node.js 22+** (không phụ thuộc vào SDK nặng bên thứ ba):
+`backend` kết nối giao diện với Claude, OpenAI và Gemini bằng `fetch` của **Node.js 22+**.
 
 ```mermaid
 flowchart LR
     Proxy["Frontend Proxy (/api/backend/*)"] --> App["Express Server (:5001)"]
     App --> Validator["Kiểm tra & Chuẩn hoá Payload"]
-    Validator --> Client["OpenAI HTTP Client (openai-client.js)"]
+    Validator --> Client["Claude, OpenAI và Gemini (providers.js)"]
     Client --> Chat["Chat Completions"]
     Client --> Image["Image Generation & Edits"]
     Client --> Audio["Text-to-Speech & Transcriptions"]
@@ -43,6 +43,7 @@ backend/
 │   └── aiDemo.controller.js     # Bộ định tuyến /ai-demos/*
 ├── tests/                       # Bộ kiểm thử hợp đồng API với node:test
 ├── app.js                       # Khởi tạo Express, CORS, Gzip Compression & Error Handler
+├── providers.js                 # Chọn nhà cung cấp, chuẩn hóa nội dung và vai trò hội thoại
 ├── openai-client.js             # HTTP Client gọi trực tiếp OpenAI REST API
 ├── utils.js                     # Hàm kiểm tra hợp lệ dữ liệu đầu vào
 ├── .env.example                 # Mẫu cấu hình biến môi trường
@@ -59,10 +60,10 @@ Yêu cầu **Node.js >= 22**.
 Set-Location backend
 
 # 1. Cài đặt thư viện
-npm install
+npm ci
 
 # 2. Tạo file cấu hình từ mẫu và điền OPENAI_TOKEN
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 
 # 3. Chạy chế độ phát triển (tự động reload khi sửa file với node --watch)
 npm run dev
@@ -87,14 +88,24 @@ Chi tiết các biến trong `backend/.env`:
 | `HOST` | `127.0.0.1` | Không | Địa chỉ IP bind của Express server. |
 | `PORT` | `5001` | Không | Cổng lắng nghe HTTP. |
 | `CORS_ORIGIN` | `http://localhost:3000` | Không | Origin được phép gọi trực tiếp từ trình duyệt. |
-| `OPENAI_TOKEN` | *(trống)* | **Có** | Khoá API OpenAI (`sk-...`). |
-| `OPENAI_CHAT_MODEL` | `gpt-4o-mini` | Không | Model sử dụng cho tính năng hội thoại `/ai-demos/chat`. |
+| `OPENAI_TOKEN` | *(trống)* | Khi dùng `openai` | Khóa cho các yêu cầu trực tiếp tới OpenAI. |
+| `GEMINI_KEY` | *(trống)* | Khi dùng Gemini | Lưu ở phía máy chủ, chạy `npm run setup:ai` từ thư mục gốc. |
+| `CHAT_PROVIDER` | `openai` | Không | `gwai`, `anthropic`, `openai` hoặc `gemini` cho chat, lập trình, hội thoại đa phiên và JD. |
+| `GWAI_API_KEY` | *(trống)* | Khi dùng `gwai` | Khóa UniversalAI. [Thiết lập gateway](../README.md#claude-qua-universalai-gateway). |
+| `GWAI_MODEL` | `claude-opus-4-7` | Không | Tên model tại UniversalAI, có thể đổi sang `claude-sonnet-4-6`. |
+| `IMAGE_PROVIDER` | `openai` | Không | Chọn `gwai` để gửi yêu cầu tạo ảnh, biến thể, phác thảo và sửa theo mặt nạ qua UniversalAI. |
+| `GWAI_IMAGE_MODEL` | `gpt-image-2.6-flare` | Không | Model ảnh dùng `GWAI_API_KEY`. Quyền truy cập của tài khoản có thể khác nhau giữa các model. |
+| `ANTHROPIC_API_KEY` | *(trống)* | Khi dùng `anthropic` | Cấp biến từ vault. Xem [thiết lập Claude](../README.md#cấu-hình-claude-từ-vault). |
+| `ANTHROPIC_MODEL` | `claude-haiku-5-5` | Không | Model gọi qua [Messages API](https://platform.claude.com/docs/en/api/messages/create). |
+| `TTS_PROVIDER`, `STT_PROVIDER` | `openai` | Không | Chọn `openai` hoặc `gemini` cho đọc văn bản và phiên âm. |
+| `GEMINI_MODEL`, `GEMINI_TTS_MODEL` | `gemini-3.5-flash-lite`, `gemini-3.8-flash-tts` | Không | Model cho chat, phiên âm và đọc văn bản. |
+| `OPENAI_CHAT_MODEL` | `gpt-6-luna` | Không | Model sử dụng cho tính năng hội thoại `/ai-demos/chat`. |
 | `OPENAI_IMAGE_MODEL` | `gpt-image-2.6-flare` | Không | Model tạo và chỉnh sửa hình ảnh. |
-| `OPENAI_TTS_MODEL` | `tts-1` | Không | Model chuyển văn bản thành âm thanh. |
+| `OPENAI_TTS_MODEL` | `gpt-realtime-2.1-mini` | Không | Model chuyển văn bản thành âm thanh. |
 | `OPENAI_STT_MODEL` | `gpt-transcribe` | Không | Model nhận diện giọng nói thành văn bản. |
 
 > [!WARNING]
-> Endpoint âm thanh truyền thống dùng model `tts-1` dự kiến ngừng hỗ trợ vào ngày `06/01/2027`. Khi nâng cấp dài hạn, nên chuyển sang chuẩn **Realtime / Audio API** thế hệ mới tương ứng với tài khoản của bạn.
+> TTS mặc định dùng WebSocket Realtime và trả WAV đơn kênh 24 kHz. Chỉ cấu hình Speech API cũ để tương thích nếu tài khoản còn hỗ trợ. [Tài liệu OpenAI](https://developers.openai.com/api/docs/guides/text-to-speech)
 
 ---
 
@@ -107,9 +118,11 @@ Chi tiết các biến trong `backend/.env`:
 | Phương thức | Đường dẫn | Phản hồi mẫu | Mô tả |
 | :---: | :--- | :--- | :--- |
 | `GET` | `/` | `200 OK` (Text) | Kiểm tra nhanh trạng thái trực tuyến của API. |
-| `GET` | `/health` | `{"status":"ok","service":"backend","configured":true}` | Báo cáo trạng thái dịch vụ và việc đã nạp `OPENAI_TOKEN` hay chưa. |
+| `GET` | `/health` | `{"status":"ok","service":"backend","configured":true}` | Báo cáo cấu hình, nhà cung cấp theo chức năng và tên biến còn thiếu. |
 
 ### 2. Tính năng AI (`/ai-demos/*`)
+
+Chạy `npm run setup:auth` từ thư mục gốc. Next.js xác minh phiên và gửi định danh người dùng cùng khóa dịch vụ qua mạng nội bộ. Express kiểm tra cả hai trước khi đọc JSON và giới hạn số yêu cầu mỗi phút bằng `AI_REQUESTS_PER_MINUTE` (mặc định 30).
 
 | Phương thức | Đường dẫn | Payload đầu vào (JSON) | Phản hồi thành công (`200 OK`) |
 | :---: | :--- | :--- | :--- |
@@ -118,9 +131,12 @@ Chi tiết các biến trong `backend/.env`:
 | `POST` | `/ai-demos/generate-image-variation` | `{ "base64": "<chuỗi_ảnh_base64>" }` | `{ "b64_json": "<chuỗi_base64>" }` |
 | `POST` | `/ai-demos/audio` | `{ "question": "Văn bản cần đọc..." }` | `{ "audio": { "type": "Buffer", "data": [...] } }` |
 | `POST` | `/ai-demos/speech-to-text` | `{ "buffer": { "type": "Buffer", "data": [...] } }` | `{ "text": "Nội dung văn bản nhận diện..." }` |
+| `POST` | `/ai-demos/lang-chain-chat` | `{sessionId, message}` hoặc `{sessionId, reset:true}` | `{role,content}` hoặc `{ok,sessionId}` |
+| `POST` | `/ai-demos/generate-jd` | `{title,lang}` | `{generated_sequences}` |
+| `POST` | `/ai-demos/replace-object` | `{base64Original, base64Masked, prompt}` | `{b64_json,image}` |
+| `POST` | `/ai-demos/sketch-to-image` | `{base64,prompt}` | `{b64_json,image}` |
 
-> [!NOTE]
-> Các đường dẫn mở rộng chưa tích hợp backend xử lý (`/ai-demos/lang-chain-chat`, `/ai-demos/generate-jd`, `/ai-demos/replace-object`, `/ai-demos/sketch-to-image`, `/ai-demos/segment-data`) được thiết lập trả về mã **`501 Not Implemented`** một cách tường minh để giao diện hiển thị trạng thái thông báo rõ ràng.
+Phân vùng và tạo video do Flask xử lý qua `/api/rag/segment-data` và `/api/rag/video`. Xem [cấu hình thật](../docs/LIVE.md).
 
 ---
 

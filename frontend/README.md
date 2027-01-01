@@ -22,11 +22,11 @@
 
 ## 🧭 Kiến trúc & Định tuyến Proxy
 
-Ứng dụng `frontend` sử dụng **Next.js 15 App Router** kết hợp middleware đa ngôn ngữ (`[locale]`) và cơ chế **Server-side Rewrites** trong `next.config.js` để chuyển tiếp toàn bộ yêu cầu API từ trình duyệt sang các dịch vụ nội bộ cùng origin:
+Ứng dụng `frontend` sử dụng **Next.js 15 App Router** kết hợp middleware đa ngôn ngữ (`[locale]`) và cơ chế **Route Handler có xác thực** tại `src/app/api/[service]/[...path]/route.ts` để chuyển tiếp toàn bộ yêu cầu API từ trình duyệt sang các dịch vụ nội bộ cùng origin:
 
 ```mermaid
 flowchart LR
-    UI["Giao diện React Client"] -->|"/api/backend/*"| NextProxy["Next.js Rewrite Layer (:3000)"]
+    UI["Giao diện React Client"] -->|"/api/backend/*"| NextProxy["Next.js Route Handler (:3000)"]
     UI -->|"/api/rag/*"| NextProxy
     NextProxy -->|"BACKEND_URL/*"| Backend["Express AI Backend (:5001)"]
     NextProxy -->|"RAG_URL/api/*"| RAG["Flask RAG Service (:5002)"]
@@ -54,11 +54,11 @@ frontend/
 │   │   ├── pages.config.ts      # Khai báo cây đường dẫn & biểu tượng menu toàn ứng dụng
 │   │   └── theme.config.ts      # Cấu hình bảng màu chủ đạo, chế độ Sáng/Tối (Dark Mode), cỡ chữ
 │   ├── context/                 # React Context quản lý Theme, Auth & trạng thái giao diện
-│   ├── locales/                 # Từ điển đa ngôn ngữ (en, es, ar, tr...)
+│   ├── locales/                 # Từ điển đa ngôn ngữ (vi, en)
 │   ├── routes/                  # Định tuyến hiển thị Aside (Sidebar), Header và Footer
 │   └── templates/               # Khung bố cục trang (Layouts, Headers, Asides, Footers)
 ├── i18nConfig.ts                # Cấu hình ngôn ngữ mặc định và danh sách locale
-├── next.config.js               # Khai báo Proxy Rewrites & cấu hình build Next.js
+├── next.config.js               # Khai báo Định tuyến ngôn ngữ & cấu hình build Next.js
 └── tailwind.config.ts           # Cấu hình hệ thống thiết kế Tailwind CSS
 ```
 
@@ -68,29 +68,33 @@ frontend/
 
 | Trang chức năng | Đường dẫn | Tích hợp dịch vụ | Trạng thái |
 | :--- | :--- | :--- | :---: |
-| **AI Dashboard** | `/ai/dashboard` | Trang tổng quan truy cập nhanh các công cụ AI | ✅ Sẵn sàng |
-| **AI Chat Bot** | `/ai/chat/chat-bot` | Trò chuyện đa lượt qua `/api/backend/ai-demos/chat` | ✅ Sẵn sàng |
-| **Chatbot with RAG** | `/ai/chat/rag-chat-bot` | Tư vấn tiếng Việt qua `/api/rag/search` | ✅ Sẵn sàng |
-| **Photo Editing** | `/ai/chat/photo` | Tạo ảnh từ prompt & tạo biến thể ảnh AI | ✅ Sẵn sàng |
-| **Text to Speech** | `/ai/chat/text-to-speech` | Chuyển đổi văn bản sang âm thanh & nghe trực tiếp | ✅ Sẵn sàng |
-| **Speech Recognition** | `/ai/chat/speech-recognition` | Thu âm từ micro trình duyệt & chuyển thành văn bản | ✅ Sẵn sàng |
-| **Các trang UI Preview** | `/ai/chat/sketch-to-image`, `replace-object`, `segment-inpaint`, `lang-chain-chat`, `smart-hr`, `code`, `video` | Giao diện mẫu phục vụ phát triển mở rộng | 🧪 Giao diện mẫu |
+| **AI Dashboard** | `/ai/dashboard` | Trang tổng quan truy cập nhanh các công cụ AI | Đã tích hợp |
+| **AI Chat Bot** | `/ai/chat/chat-bot` | Trò chuyện đa lượt qua `/api/backend/ai-demos/chat` | Đã tích hợp |
+| **Chatbot with RAG** | `/ai/chat/rag-chat-bot` | Tư vấn tiếng Việt qua `/api/rag/search` | Đã tích hợp |
+| **Photo Editing** | `/ai/chat/photo` | Tạo ảnh từ prompt & tạo biến thể ảnh AI | Đã tích hợp |
+| **Text to Speech** | `/ai/chat/text-to-speech` | Chuyển đổi văn bản sang âm thanh & nghe trực tiếp | Đã tích hợp |
+| **Speech Recognition** | `/ai/chat/speech-recognition` | Thu âm từ micro trình duyệt & chuyển thành văn bản | Đã tích hợp |
+| **Công cụ mở rộng** | `/ai/chat/code`, `lang-chain-chat`, `smart-hr`, `sketch-to-image`, `replace-object` | Gọi Express qua Next.js | Đã tích hợp |
+| **Phân vùng ảnh** | `/ai/chat/segment-inpaint` | `/api/rag/segment-data` dùng SlimSAM, sửa vùng chọn qua UniversalAI hoặc OpenAI | Đã tích hợp |
+| **Video** | `/ai/chat/video` | `/api/rag/video` dùng Gemini Omni | Cần quyền trên tài khoản |
+
+Các công cụ đã tích hợp cần đăng nhập. Chạy `npm run setup:auth` và `npm run user:add -- tenban` từ gốc monorepo khi thiết lập lần đầu. Xem [hướng dẫn](../README.md).
 
 ---
 
 ## 🛠 Cài đặt & Lệnh phát triển
 
 > [!NOTE]
-> Thư mục `frontend/` đã có sẵn tệp `.npmrc` với cấu hình `legacy-peer-deps=true` để đảm bảo tính tương thích giữa React 19 và một số thư viện UI bổ trợ. Hãy chạy `npm install` trực tiếp bên trong thư mục `frontend/`.
+> Thư mục `frontend/` đã có sẵn tệp `.npmrc` với cấu hình `legacy-peer-deps=true` để đảm bảo tính tương thích giữa React 19 và một số thư viện UI bổ trợ. Hãy chạy `npm ci` trực tiếp bên trong thư mục `frontend/`.
 
 ```powershell
 Set-Location frontend
 
 # 1. Cài đặt gói thư viện
-npm install
+npm ci
 
 # 2. Tạo file cấu hình môi trường
-Copy-Item .env.example .env.local
+if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 
 # 3. Khởi chạy máy chủ phát triển tại http://localhost:3000
 npm run dev
@@ -103,6 +107,7 @@ npm run dev
 | `npm run dev` | Chạy máy chủ phát triển Next.js với Hot Reload tại cổng `3000`. |
 | `npm run build` | Biên dịch bản build tối ưu cho Production (chế độ `standalone`). |
 | `npm start` | Khởi chạy máy chủ Production sau khi đã chạy `npm run build`. |
+| `npm run typecheck` | Kiểm tra kiểu TypeScript. |
 | `npm run lint` | Kiểm tra quy tắc mã nguồn theo cấu hình ESLint & TypeScript. |
 | `npm run lint:fix` | Tự động sửa các lỗi ESLint có thể khắc phục tự động. |
 | `npm run prettier:fix` | Chuẩn hoá định dạng mã nguồn và thứ tự class Tailwind bằng Prettier. |
@@ -119,7 +124,8 @@ Các biến hỗ trợ trong `frontend/.env.local`:
 | `BACKEND_URL` | `http://127.0.0.1:5001` | Không | Địa chỉ nội bộ của dịch vụ `backend` (không để dấu `/` ở cuối). |
 | `RAG_URL` | `http://127.0.0.1:5002` | Không | Địa chỉ nội bộ của dịch vụ `rag-service` (không để dấu `/` ở cuối). |
 | `NEXT_PUBLIC_CRISP_WEBSITE_ID` | *(trống)* | Không | ID tích hợp hộp chat hỗ trợ Crisp (để trống để tắt mặc định). |
-| `NEXTAUTH_SECRET` | *(trống)* | Tuỳ chọn | Khoá bí mật phiên đăng nhập khi bật NextAuth (`openssl rand -base64 32`). |
+| `NEXTAUTH_SECRET` | *(trống)* | Có | Khóa phiên NextAuth. |
+| `HUB_SERVICE_TOKEN` | *(trống)* | Có | Khóa nội bộ dùng chung với Express và Flask. |
 | `NEXTAUTH_URL` | `http://localhost:3000` | Tuỳ chọn | URL gốc của ứng dụng khi cấu hình OAuth (GitHub / Google). |
 
 ---
