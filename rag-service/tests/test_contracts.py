@@ -1,7 +1,9 @@
 import os
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, Mock
 from contracts import normalize_history
+
+os.environ["HUB_STATE_MONGODB_URI"] = ""
 
 
 class FakeEmbedding:
@@ -46,6 +48,8 @@ class SemanticRouterAndServerTest(unittest.TestCase):
     def test_flask_health_and_search_contracts(self):
         import serve
         env_clean = {k: '' for k in serve.REQUIRED}
+        env_clean.update(HUB_SERVICE_TOKEN='t'*40, AI_REQUESTS_PER_MINUTE='30')
+        headers = {'X-Hub-Service': 't'*40, 'X-Hub-User': 'b'*64}
         with patch.dict(os.environ, env_clean, clear=False):
             client = serve.app.test_client()
             root = client.get('/')
@@ -61,8 +65,50 @@ class SemanticRouterAndServerTest(unittest.TestCase):
                 self.assertFalse(body['configured'])
                 self.assertEqual(set(body['missing']), set(serve.REQUIRED))
 
-            self.assertEqual(client.post('/api/search', json=[]).status_code, 400)
+            self.assertEqual(client.post('/api/search', headers=headers, json=[]).status_code, 400)
             self.assertEqual(
-                client.post('/api/search', json=[{'role': 'user', 'parts': [{'text': 'Xin chào'}]}]).status_code,
+                client.post('/api/search', headers=headers, json=[{'role': 'user', 'parts': [{'text': 'Xin chào'}]}]).status_code,
                 503,
             )
+
+    def test_access_and_per_user_quota(self):
+        import serve
+        client = serve.app.test_client()
+        with patch.dict(os.environ, HUB_SERVICE_TOKEN='s'*40, AI_REQUESTS_PER_MINUTE='1'):
+            self.assertEqual(client.post('/api/search', json=[]).status_code, 401)
+            headers = {'X-Hub-Service':'s'*40, 'X-Hub-User':'c'*64}
+            self.assertEqual(client.post('/api/search', headers=headers, json=[]).status_code, 400)
+            response = client.post('/api/search', headers=headers, json=[])
+            self.assertEqual(response.status_code, 429)
+            self.assertGreater(int(response.headers['Retry-After']), 0)
+            headers['X-Hub-User'] = 'd'*64
+            self.assertEqual(client.post('/api/search', headers=headers, json=[]).status_code, 400)
+            os.environ['HUB_SERVICE_TOKEN'] = ''
+            self.assertEqual(client.post('/api/search', headers=headers, json=[]).status_code, 503)
+
+    def test_rag_product_chat_and_empty_results(self):
+        import serve
+        client = serve.app.test_client()
+        router, reflection, rag, llm = Mock(), Mock(), Mock(), Mock()
+        services = (router, reflection, rag, llm)
+        config = {name:'test-only' for name in serve.REQUIRED}
+        config.update(HUB_SERVICE_TOKEN='q'*40, AI_REQUESTS_PER_MINUTE='30')
+        headers = {'X-Hub-Service':'q'*40,'X-Hub-User':'e'*64}
+        history = [{'role':'user','parts':[{'text':'Điện thoại QA'}]}]
+        with patch.dict(os.environ, config), patch.object(serve, 'get_services', return_value=services):
+            router.guide.return_value = (1, 'products')
+            reflection.return_value = 'QA'
+            rag.enhance_prompt.return_value = ''
+            response = client.post('/api/search', headers=headers, json=history)
+            self.assertIn('chưa tìm thấy', response.json['parts'][0]['text'])
+            rag.generate_content.assert_not_called()
+            rag.enhance_prompt.return_value = 'QA 1234'
+            rag.generate_content.return_value.text = 'Giá 1234'
+            response = client.post('/api/search', headers=headers, json=history)
+            self.assertEqual(response.json['parts'][0]['text'], 'Giá 1234')
+            self.assertIn('QA 1234', rag.generate_content.call_args.args[0][-1]['parts'][0]['text'])
+            router.guide.return_value = (1, 'chitchat')
+            llm.generate_content.return_value.text = 'Xin chào'
+            response = client.post('/api/search', headers=headers, json=history)
+            self.assertEqual(response.json, {'role':'model','parts':[{'text':'Xin chào'}]})
+            llm.generate_content.assert_called_once_with(history)
