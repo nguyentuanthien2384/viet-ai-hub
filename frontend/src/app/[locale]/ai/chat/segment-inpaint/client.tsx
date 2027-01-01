@@ -1,123 +1,186 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
+import axios from 'axios';
+import Image from 'next/image';
+import { useTranslation } from 'react-i18next';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
 import Container from '@/components/layouts/Container/Container';
-import Card, { CardBody, CardHeader, CardHeaderChild, CardTitle } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
-import Icon from '@/components/icon/Icon';
-import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
-import Link from 'next/link';
+import Input from '@/components/form/Input';
+import { replaceObjectApiCall } from '@/apiCalls/ai-demos/replaceObjectApiCall';
+import useAiRequest from '@/hooks/useAiRequest';
+import AiPageHeader from '../../_common/AiPageHeader.common';
+import AiErrorAlert from '../../_common/AiErrorAlert.common';
 
-const SegmentInpaintClient = () => {
-	const fileInputRef = useRef<HTMLInputElement>(null);
-	const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-
-	const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-		const file = event.target.files?.[0];
-		if (!file) return;
-		const url = URL.createObjectURL(file);
-		setPreviewUrl(url);
+const SegmentClient = () => {
+	const en = useTranslation().i18n.language === 'en';
+	const [image, setImage] = useState('');
+	const [mask, setMask] = useState('');
+	const [result, setResult] = useState('');
+	const [prompt, setPrompt] = useState('');
+	const [point, setPoint] = useState<[number, number]>([0.5, 0.5]);
+	const input = useRef<HTMLInputElement>(null);
+	const { run, cancel, error, pending, setError } = useAiRequest();
+	const reset = () => {
+		cancel();
+		setImage('');
+		setMask('');
+		setResult('');
+		setPrompt('');
+		setPoint([0.5, 0.5]);
+		if (input.current) input.current.value = '';
 	};
-
+	const load = (file: File) => {
+		reset();
+		if (file.size > 10000000) {
+			setError(en ? 'Choose an image under 10 MB.' : 'Chọn ảnh dưới 10 MB.');
+			return;
+		}
+		run(async () => {
+			const bitmap = await createImageBitmap(file);
+			const canvas = document.createElement('canvas');
+			const scale = Math.min(1, 960 / Math.max(bitmap.width, bitmap.height));
+			canvas.width = Math.round(bitmap.width * scale);
+			canvas.height = Math.round(bitmap.height * scale);
+			canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+			bitmap.close();
+			if (Math.min(canvas.width, canvas.height) < 16) throw Error('Image too small');
+			return canvas.toDataURL('image/jpeg', 0.9).split(',')[1];
+		}, setImage).catch(() => {});
+	};
+	const select = (x: number, y: number) => {
+		if (pending || !image) return;
+		setPoint([x, y]);
+		setMask('');
+		setResult('');
+		run(async (signal) => {
+			const res = await axios.post<{ mask: string }>(
+				'/api/rag/segment-data',
+				{ image, x, y },
+				{ signal },
+			);
+			return res.data.mask;
+		}, setMask).catch(() => {});
+	};
+	const edit = () => {
+		if (!mask || !prompt.trim() || pending) return;
+		run(async (signal) => {
+			const res = await replaceObjectApiCall({
+				signal,
+				dataToPost: { base64Original: image, base64Masked: mask, prompt: prompt.trim() },
+			});
+			return (res.data as { b64_json: string }).b64_json;
+		}, setResult).catch(() => {});
+	};
 	return (
 		<PageWrapper>
-			<AiPageHeader moduleId='segment-inpaint' />
-			<Container className='space-y-4 py-4'>
-				<div className='flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200'>
-					<Icon
-						icon='HeroInformationCircle'
-						className='mt-0.5 shrink-0 text-xl text-amber-500'
+			<AiPageHeader
+				moduleId='segment-inpaint'
+				onReset={reset}
+				resetLabel={en ? 'Reset' : 'Đặt lại'}
+			/>
+			<Container className='flex max-w-4xl flex-col gap-4 py-5'>
+				<label className='flex flex-wrap items-center gap-3 font-medium'>
+					{en ? 'Choose a photo' : 'Chọn ảnh'}
+					<input
+						ref={input}
+						className='max-w-full'
+						type='file'
+						accept='image/png,image/jpeg,image/webp'
+						onChange={(e) => {
+							const f = e.target.files?.[0];
+							if (f) load(f);
+						}}
 					/>
-					<div className='space-y-1'>
-						<div className='font-semibold'>
-							Chế độ UI Preview — Cần máy chủ GPU Segment Anything (SAM)
-						</div>
-						<p className='text-xs opacity-90'>
-							Endpoint <code>/api/backend/ai-demos/segment-data</code> hiện trả về{' '}
-							<code>HTTP 501</code> vì phân vùng tự động từng pixel yêu cầu mô hình SAM
-							chạy trên GPU riêng. Bạn có thể dùng ngay công cụ{' '}
-							<Link
-								href='/ai/chat/replace-object'
-								className='font-semibold underline'>
-								Chỉnh sửa &amp; Thay thế Vật thể
-							</Link>{' '}
-							để tô mask thủ công và thay thế vật thể trực tiếp.
-						</p>
-					</div>
-				</div>
-
-				<div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
-					<Card className='border border-zinc-200 dark:border-zinc-800'>
-						<CardHeader className='border-b border-zinc-200 dark:border-zinc-800'>
-							<CardHeaderChild>
-								<CardTitle className='text-sm'>Xem trước ảnh đầu vào</CardTitle>
-							</CardHeaderChild>
-							<CardHeaderChild>
-								<input
-									ref={fileInputRef}
-									type='file'
-									accept='image/*'
-									onChange={handleFileChange}
-									className='hidden'
-								/>
-								<Button
-									size='sm'
-									variant='outline'
-									color='zinc'
-									icon='HeroCloudArrowUp'
-									onClick={() => fileInputRef.current?.click()}>
-									Chọn ảnh
-								</Button>
-							</CardHeaderChild>
-						</CardHeader>
-						<CardBody className='flex min-h-[360px] items-center justify-center'>
-							{previewUrl ? (
-								// eslint-disable-next-line @next/next/no-img-element
-								<img
-									src={previewUrl}
-									alt='Ảnh xem trước phân vùng'
-									className='max-h-[360px] w-auto rounded-xl border border-zinc-200 object-contain dark:border-zinc-800'
-								/>
-							) : (
-								<div className='text-center text-sm text-zinc-500'>
-									Chọn một bức ảnh để xem bố cục giao diện SAM Preview.
-								</div>
-							)}
-						</CardBody>
-					</Card>
-
-					<Card className='border border-zinc-200 dark:border-zinc-800'>
-						<CardHeader className='border-b border-zinc-200 dark:border-zinc-800'>
-							<CardHeaderChild>
-								<CardTitle className='text-sm'>Lớp phân vùng &amp; Inpaint</CardTitle>
-							</CardHeaderChild>
-						</CardHeader>
-						<CardBody className='flex min-h-[360px] flex-col items-center justify-center gap-4 text-center'>
-							<div className='flex h-14 w-14 items-center justify-center rounded-2xl bg-zinc-100 dark:bg-zinc-800'>
-								<Icon icon='HeroCpuChip' className='text-3xl text-zinc-400' />
-							</div>
-							<div className='max-w-sm space-y-1'>
-								<p className='text-sm font-medium text-zinc-800 dark:text-zinc-200'>
-									Chưa kết nối SAM Inference Service
-								</p>
-								<p className='text-xs text-zinc-500'>
-									Khi triển khai thêm service GPU SAM, kết nối URL vào{' '}
-									<code>/ai-demos/segment-data</code> để kích hoạt tự động tô vùng
-									vật thể.
-								</p>
-							</div>
-							<Link href='/ai/chat/replace-object'>
-								<Button variant='solid' size='sm' icon='HeroSparkles'>
-									Chuyển sang Thay thế Vật thể
-								</Button>
-							</Link>
-						</CardBody>
-					</Card>
-				</div>
+				</label>
+				<p>
+					{en
+						? 'Click an object to select it, or press Enter for the center. The first run may download SlimSAM.'
+						: 'Chạm vào vật thể cần chọn hoặc nhấn Enter để chọn tâm ảnh. Lần đầu có thể cần tải SlimSAM.'}
+				</p>
+				{image && (
+					<button
+						type='button'
+						disabled={pending}
+						className='relative w-fit max-w-full self-center overflow-hidden rounded-xl bg-zinc-800'
+						aria-label={en ? 'Select object' : 'Chọn vật thể'}
+						onClick={(e) => {
+							const r = e.currentTarget.getBoundingClientRect();
+							if (!e.detail) select(0.5, 0.5);
+							else
+								select(
+									(e.clientX - r.left) / r.width,
+									(e.clientY - r.top) / r.height,
+								);
+						}}>
+						<Image
+							unoptimized
+							alt={en ? 'Original' : 'Ảnh gốc'}
+							width={960}
+							height={960}
+							className='block h-auto max-h-[52vh] w-auto max-w-full cursor-crosshair'
+							src={`data:image/jpeg;base64,${image}`}
+						/>
+						{mask && (
+							<Image
+								unoptimized
+								fill
+								alt={en ? 'Mask' : 'Mặt nạ'}
+								className='opacity-60'
+								src={`data:image/png;base64,${mask}`}
+							/>
+						)}
+						{mask && (
+							<span
+								className='absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-emerald-500'
+								style={{ left: `${point[0] * 100}%`, top: `${point[1] * 100}%` }}
+							/>
+						)}
+					</button>
+				)}
+				{pending && <p role='status'>{en ? 'Processing…' : 'Đang xử lý…'}</p>}
+				{error && <AiErrorAlert message={error} />}
+				{mask && (
+					<>
+						<a
+							className='text-blue-600 underline'
+							href={`data:image/png;base64,${mask}`}
+							download='mask.png'>
+							{en ? 'Download PNG mask' : 'Tải mặt nạ PNG'}
+						</a>
+						<Input
+							name='prompt'
+							placeholder={
+								en
+									? 'How should the selection change?'
+									: 'Mô tả thay đổi ở vùng đã chọn'
+							}
+							value={prompt}
+							onChange={(e) => setPrompt(e.target.value)}
+						/>
+						<Button
+							variant='solid'
+							isDisable={pending || !prompt.trim()}
+							onClick={edit}>
+							{en ? 'Edit selected area' : 'Sửa vùng đã chọn'}
+						</Button>
+					</>
+				)}
+				{result && (
+					<a download='edit.png' href={`data:image/png;base64,${result}`}>
+						<Image
+							alt={en ? 'Download result' : 'Tải ảnh kết quả'}
+							unoptimized
+							width={960}
+							height={960}
+							className='h-auto w-full'
+							src={`data:image/png;base64,${result}`}
+						/>
+					</a>
+				)}
 			</Container>
 		</PageWrapper>
 	);
 };
-
-export default SegmentInpaintClient;
+export default SegmentClient;

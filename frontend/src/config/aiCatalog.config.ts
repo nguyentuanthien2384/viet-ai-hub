@@ -30,6 +30,7 @@ export interface IAiModule {
 	endpoint?: string;
 	status: TAiModuleStatus;
 	starterPrompts?: string[];
+	enStarterPrompts?: string[];
 }
 
 export const AI_CATEGORIES: IAiCategory[] = [
@@ -48,7 +49,8 @@ export const AI_CATEGORIES: IAiCategory[] = [
 		enLabel: 'Vision & Images',
 		i18nKey: 'Vision & Images',
 		description: 'Tạo ảnh từ văn bản, chuyển nét phác thảo, chỉnh sửa và phân vùng vật thể.',
-		enDescription: 'Text-to-image generation, sketch-to-image, object editing, and segmentation.',
+		enDescription:
+			'Text-to-image generation, sketch-to-image, object editing, and segmentation.',
 		color: 'amber',
 	},
 	{
@@ -56,8 +58,8 @@ export const AI_CATEGORIES: IAiCategory[] = [
 		label: 'Giọng nói & Đa phương tiện',
 		enLabel: 'Speech & Multimedia',
 		i18nKey: 'Speech & Multimedia',
-		description: 'Tổng hợp giọng nói (TTS), nhận diện giọng nói (STT) và xem trước video AI.',
-		enDescription: 'Text-to-speech synthesis, speech transcription, and AI video preview.',
+		description: 'Tổng hợp giọng nói (TTS), nhận diện giọng nói (STT) và tạo video AI.',
+		enDescription: 'Text-to-speech synthesis, speech transcription, and AI video generation.',
 		color: 'violet',
 	},
 ];
@@ -71,13 +73,18 @@ export const AI_MODULES: IAiModule[] = [
 		title: 'AI Chat Bot Đa năng',
 		enTitle: 'AI Chat Bot',
 		navText: 'AI Chat Bot',
-		shortDesc: 'Hội thoại đa lượt, hỏi đáp tổng hợp và tóm tắt nội dung qua OpenAI.',
-		enShortDesc: 'Multi-turn Q&A, brainstorming, and summarization powered by OpenAI.',
+		shortDesc: 'Hội thoại đa lượt, hỏi đáp tổng hợp và tóm tắt nội dung.',
+		enShortDesc: 'Multi-turn Q&A, brainstorming, and summarization.',
 		icon: 'HeroChatBubbleLeftRight',
 		color: 'emerald',
 		service: 'backend',
 		endpoint: '/api/backend/ai-demos/chat',
 		status: 'active',
+		enStarterPrompts: [
+			'Compare RAG and fine-tuning for a company chatbot.',
+			'Plan an eight-week Python and AI course.',
+			'Write an email moving our meeting to Thursday.',
+		],
 		starterPrompts: [
 			'So sánh nhanh kiến trúc RAG và Fine-tuning cho chatbot doanh nghiệp.',
 			'Gợi ý kế hoạch học Python & AI Engineer trong 8 tuần.',
@@ -91,13 +98,18 @@ export const AI_MODULES: IAiModule[] = [
 		title: 'Tư vấn Tri thức RAG Tiếng Việt',
 		enTitle: 'Vietnamese RAG Assistant',
 		navText: 'RAG Chat Bot',
-		shortDesc: 'Định tuyến ngữ nghĩa, viết lại truy vấn, tìm kiếm vector MongoDB Atlas & Gemini.',
-		enShortDesc: 'Semantic routing, query reflection, MongoDB Atlas vector search & Gemini.',
+		shortDesc: 'Tư vấn dựa trên thông tin sản phẩm và giá trong MongoDB.',
+		enShortDesc: 'Get product advice based on the MongoDB catalog and prices.',
 		icon: 'DuoChat5',
 		color: 'emerald',
 		service: 'rag',
 		endpoint: '/api/rag/search',
 		status: 'active',
+		enStarterPrompts: [
+			'Suggest a camera phone around 25 million VND.',
+			'Are there any flagship phone offers?',
+			'Hello, how can you help?',
+		],
 		starterPrompts: [
 			'Tư vấn giúp mình điện thoại chụp ảnh đẹp tầm 25 triệu.',
 			'Cửa hàng đang có ưu đãi gì cho các dòng máy flagship?',
@@ -127,12 +139,18 @@ export const AI_MODULES: IAiModule[] = [
 		enTitle: 'Code Assistant',
 		navText: 'Code Assistant',
 		shortDesc: 'Sinh mã nguồn, giải thích thuật toán và review code với tô màu cú pháp.',
-		enShortDesc: 'Generate code, explain algorithms, and review snippets with syntax highlighting.',
+		enShortDesc:
+			'Generate code, explain algorithms, and review snippets with syntax highlighting.',
 		icon: 'HeroCommandLine',
 		color: 'sky',
 		service: 'backend',
 		endpoint: '/api/backend/ai-demos/chat',
 		status: 'active',
+		enStarterPrompts: [
+			'Write a React 19 debounce hook in TypeScript.',
+			'Validate Vietnamese phone numbers in Python.',
+			'Find the top five customers by monthly spend with SQL.',
+		],
 		starterPrompts: [
 			'Viết custom hook useDebounce bằng TypeScript cho React 19.',
 			'Viết hàm Python kiểm tra và chuẩn hoá số điện thoại Việt Nam.',
@@ -153,6 +171,11 @@ export const AI_MODULES: IAiModule[] = [
 		service: 'backend',
 		endpoint: '/api/backend/ai-demos/generate-jd',
 		status: 'active',
+		enStarterPrompts: [
+			'Machine learning engineer',
+			'Senior Next.js developer',
+			'Product manager',
+		],
 		starterPrompts: [
 			'Kỹ sư AI / Machine Learning',
 			'Senior Next.js Frontend Engineer',
@@ -174,6 +197,11 @@ export const AI_MODULES: IAiModule[] = [
 		service: 'backend',
 		endpoint: '/api/backend/ai-demos/generate-image',
 		status: 'active',
+		enStarterPrompts: [
+			'A warm café at sunset in Da Lat.',
+			'A simple logo with a lotus leaf and lightning bolt.',
+			'A futuristic desk in blue and purple.',
+		],
 		starterPrompts: [
 			'Quán cà phê hiện đại tại Đà Lạt lúc hoàng hôn, ánh đèn vàng ấm áp, phong cách điện ảnh.',
 			'Logo tối giản hình tia chớp kết hợp lá sen xanh cho ứng dụng công nghệ Việt Nam.',
@@ -214,16 +242,17 @@ export const AI_MODULES: IAiModule[] = [
 		id: 'segment-inpaint',
 		category: 'vision',
 		to: '/ai/chat/segment-inpaint',
-		title: 'Phân vùng Ảnh SAM (UI Preview)',
-		enTitle: 'SAM Segmentation (UI Preview)',
-		navText: 'SAM Inpaint',
-		shortDesc: 'Giao diện mẫu phân vùng đối tượng tự động (cần máy chủ GPU SAM chuyên biệt).',
-		enShortDesc: 'UI preview for automated object segmentation (requires a dedicated GPU SAM server).',
+		title: 'Phân vùng và sửa ảnh',
+		enTitle: 'SAM image editor',
+		navText: 'Phân vùng ảnh',
+		shortDesc:
+			'Chọn vật thể bằng SlimSAM trên máy chủ, tải mặt nạ hoặc thay vùng đã chọn bằng AI.',
+		enShortDesc: 'Select an object with SlimSAM, download its mask or edit it with AI.',
 		icon: 'HeroSquaresPlus',
-		color: 'zinc',
-		service: 'preview',
-		endpoint: '/api/backend/ai-demos/segment-data',
-		status: 'preview',
+		color: 'emerald',
+		service: 'rag',
+		endpoint: '/api/rag/segment-data',
+		status: 'active',
 	},
 	// --- Giọng nói & Đa phương tiện ---
 	{
@@ -240,6 +269,7 @@ export const AI_MODULES: IAiModule[] = [
 		service: 'backend',
 		endpoint: '/api/backend/ai-demos/audio',
 		status: 'active',
+		enStarterPrompts: ['Welcome to Viet AI Hub.', 'The sky is clear over Hanoi today.'],
 		starterPrompts: [
 			'Chào mừng bạn đến với Viet AI Hub — nền tảng ứng dụng trí tuệ nhân tạo tiếng Việt.',
 			'Hôm nay thời tiết Hà Nội mát mẻ, rất thích hợp cho một tách cà phê sữa đá.',
@@ -264,15 +294,16 @@ export const AI_MODULES: IAiModule[] = [
 		id: 'video',
 		category: 'speech',
 		to: '/ai/chat/video',
-		title: 'Tạo Video AI (UI Preview)',
-		enTitle: 'AI Video Studio (UI Preview)',
-		navText: 'Video Studio',
-		shortDesc: 'Giao diện mẫu minh hoạ quy trình tạo video bằng AI (chưa gắn backend video).',
-		enShortDesc: 'UI preview illustrating an AI video studio workflow (no video backend wired yet).',
+		title: 'Tạo video AI',
+		enTitle: 'AI Video Studio',
+		navText: 'Tạo video',
+		shortDesc: 'Mô tả câu chuyện, xem trước và tải video MP4.',
+		enShortDesc: 'Describe a story, preview the video and download the MP4.',
 		icon: 'HeroFilm',
-		color: 'zinc',
-		service: 'preview',
-		status: 'preview',
+		color: 'violet',
+		service: 'rag',
+		endpoint: '/api/rag/video',
+		status: 'active',
 	},
 ];
 

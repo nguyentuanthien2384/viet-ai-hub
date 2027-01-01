@@ -1,217 +1,158 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { useFormik } from 'formik';
-import Container from '@/components/layouts/Container/Container';
-import Card, { CardBody, CardHeader, CardHeaderChild, CardTitle } from '@/components/ui/Card';
-import AIChatItemContainerCommon from '@/app/[locale]/ai/_common/AIChatItemContainer.common';
-import Button from '@/components/ui/Button';
-import LoaderDotsCommon from '@/components/LoaderDots.common';
-import FieldWrap from '@/components/form/FieldWrap';
-import Input from '@/components/form/Input';
+import { useTranslation } from 'react-i18next';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
-import { ASSISTANT, CREATED, FAILED, PENDING, SUCCESSFUL, SYSTEM, USER } from '@/constant';
+import Container from '@/components/layouts/Container/Container';
+import Button from '@/components/ui/Button';
+import Input from '@/components/form/Input';
+import LoaderDotsCommon from '@/components/LoaderDots.common';
 import { postLangChainQuestionsApiCall } from '@/apiCalls/ai-demos/postLangChainQuestionsApiCall';
-import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
-import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
+import useAiRequest from '@/hooks/useAiRequest';
+import AiPageHeader from '../../_common/AiPageHeader.common';
+import AiErrorAlert from '../../_common/AiErrorAlert.common';
+import Message from '../../_common/AIChatItemContainer.common';
 
-const INITIAL_SESSION_MESSAGES: IChat[] = [
-	{
-		role: SYSTEM,
-		content: 'Phiên hội thoại độc lập đã sẵn sàng. Mọi ngữ cảnh được lưu riêng theo sessionId.',
-	},
-];
-
-interface ISessionPanelProps {
+const newId = () =>
+	Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) =>
+		b.toString(16).padStart(2, '0'),
+	).join('');
+const SessionPanel = ({
+	slot,
+	en,
+	sessionId,
+	onReset,
+}: {
+	slot: string;
+	en: boolean;
 	sessionId: string;
-	title: string;
-	resetSignal: number;
-}
-
-const SessionChatPanel = ({ sessionId, title }: ISessionPanelProps) => {
-	const [listQuestions, setListQuestions] = useState<IChat[]>(INITIAL_SESSION_MESSAGES);
-	const [apiStatus, setApiStatus] = useState(CREATED);
-	const [errorMessage, setErrorMessage] = useState('');
-	const stopGeneratingRef = useRef(false);
-
-	const formik = useFormik({
-		onSubmit: () => undefined,
-		initialValues: { textField: '' },
-	});
-
-	const resetSession = () => {
-		stopGeneratingRef.current = true;
-		setListQuestions(INITIAL_SESSION_MESSAGES);
-		setApiStatus(CREATED);
-		setErrorMessage('');
-		postLangChainQuestionsApiCall({
-			dataToPost: { sessionId, reset: true },
-		}).catch(() => {});
-	};
-
-	const sendQuestionOnClick = (question: string) => {
-		const trimmed = question.trim();
-		if (!trimmed) return;
-
-		stopGeneratingRef.current = false;
-		setErrorMessage('');
-		formik.resetForm();
-		setApiStatus(PENDING);
-
-		const userMsg: IChat = { role: USER, content: trimmed };
-		setListQuestions((prev) => [...prev, userMsg]);
-
-		postLangChainQuestionsApiCall({
-			dataToPost: {
-				sessionId,
-				message: userMsg,
+	onReset: () => void;
+}) => {
+	const [text, setText] = useState('');
+	const [messages, setMessages] = useState<(IChat & { id: number })[]>([]);
+	const sequence = useRef(0);
+	const { pending, run, cancel, error, setError } = useAiRequest();
+	const title = en ? `Conversation ${slot}` : `Phiên hội thoại ${slot}`;
+	const send = () => {
+		if (!text.trim() || pending) return;
+		const message = { role: 'user', content: text.trim() };
+		sequence.current += 1;
+		const id = sequence.current;
+		setText('');
+		setMessages((prev) => [...prev, { ...message, id }]);
+		run(
+			async (signal) => {
+				const res = await postLangChainQuestionsApiCall({
+					signal,
+					dataToPost: { sessionId, message },
+				});
+				return res.data as IChat;
 			},
-		})
-			.then((res) => {
-				if (res?.status === 200) {
-					setApiStatus(SUCCESSFUL);
-					if (!stopGeneratingRef.current) {
-						setListQuestions((prev) => [...prev, res.data as IChat]);
-					}
-				}
-			})
-			.catch((e: { response?: { data?: { error?: string } } }) => {
-				setErrorMessage(
-					e?.response?.data?.error ||
-						'Yêu cầu chưa hoàn tất. Kiểm tra kết nối API hoặc thử lại.',
-				);
-				setApiStatus(FAILED);
-			});
+			(reply) => setMessages((prev) => [...prev, { ...reply, id: -id }]),
+		).catch(() => {});
 	};
-
-	const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-		if (e.key === 'Enter' && !e.shiftKey && formik.values.textField.trim()) {
-			e.preventDefault();
-			sendQuestionOnClick(formik.values.textField);
-		}
-	};
-
 	return (
-		<Card className='flex h-[68vh] flex-col border border-zinc-200 dark:border-zinc-800'>
-			<CardHeader className='border-b border-zinc-200 dark:border-zinc-800'>
-				<CardHeaderChild>
-					<CardTitle className='text-base'>{title}</CardTitle>
-					<span className='rounded bg-zinc-100 px-2 py-0.5 font-mono text-[11px] text-zinc-500 dark:bg-zinc-800'>
-						{sessionId}
-					</span>
-				</CardHeaderChild>
-				<CardHeaderChild>
-					<Button
-						variant='outline'
-						color='zinc'
-						size='sm'
-						icon='HeroArrowPath'
-						onClick={resetSession}>
-						Reset phiên
-					</Button>
-				</CardHeaderChild>
-			</CardHeader>
-			{apiStatus === FAILED && (
-				<AiErrorAlert
-					message={errorMessage}
-					service='backend'
-					onDismiss={() => setApiStatus(CREATED)}
-				/>
-			)}
-			<CardBody className='flex grow flex-col gap-3 overflow-y-auto'>
-				<div className='grid grid-cols-12 gap-3'>
-					{listQuestions.map((question, index) => (
-						<AIChatItemContainerCommon
-							key={`${question.role}-${index}`}
+		<section className='flex h-[65vh] min-w-0 flex-col gap-3 rounded-2xl border border-zinc-200 p-4 dark:border-zinc-800'>
+			<div className='flex flex-wrap items-center justify-between gap-2'>
+				<h2 className='font-semibold'>{title}</h2>
+				<Button
+					size='sm'
+					variant='outline'
+					onClick={() => {
+						cancel();
+						onReset();
+					}}>
+					{en ? 'Reset session' : 'Đặt lại phiên'}
+				</Button>
+			</div>
+			{error && <AiErrorAlert message={error} onDismiss={() => setError('')} />}
+			<div className='grow overflow-y-auto'>
+				<div className='grid grid-cols-12 gap-4'>
+					<Message
+						isAnswer
+						className='!col-span-12'
+						content={
+							en
+								? 'Start a separate conversation here.'
+								: 'Mỗi phiên có lịch sử hội thoại riêng.'
+						}
+					/>
+					{messages.map((msg) => (
+						<Message
 							className='!col-span-12'
-							content={question?.content}
-							userName={question?.role === USER ? 'Bạn' : 'AI'}
-							isAnswer={question?.role === SYSTEM || question?.role === ASSISTANT}
+							key={msg.id}
+							isAnswer={msg.role === 'assistant'}
+							content={msg.content}
 						/>
 					))}
-					{apiStatus === PENDING && !stopGeneratingRef.current && (
-						<AIChatItemContainerCommon className='!col-span-12' isAnswer>
-							<div className='flex items-center gap-3'>
-								<LoaderDotsCommon />
-								<Button
-									size='xs'
-									color='red'
-									icon='HeroStop'
-									onClick={() => {
-										stopGeneratingRef.current = true;
-										setApiStatus(CREATED);
-									}}>
-									Dừng
-								</Button>
-							</div>
-						</AIChatItemContainerCommon>
-					)}
 				</div>
-			</CardBody>
-			<div className='border-t border-zinc-200 p-3 dark:border-zinc-800'>
-				<FieldWrap
-					lastSuffix={
+				{pending && (
+					<div className='flex gap-2'>
+						<LoaderDotsCommon />
 						<Button
-							className='ms-2'
-							variant='solid'
-							isDisable={!formik.values.textField.trim() || apiStatus === PENDING}
-							onClick={() => sendQuestionOnClick(formik.values.textField)}
-							rounded='rounded'
-							icon='HeroPaperAirplane'>
-							Gửi
+							size='xs'
+							onClick={() => {
+								cancel();
+								onReset();
+							}}>
+							{en ? 'Cancel and reset' : 'Hủy và đặt lại'}
 						</Button>
-					}>
-					<Input
-						name={`textField-${sessionId}`}
-						placeholder={`Nhập tin nhắn cho ${title}...`}
-						onChange={(e) => {
-							formik.setFieldValue('textField', e.target.value).catch(() => {});
-						}}
-						value={formik.values.textField}
-						onKeyDown={handleKeyDown}
-					/>
-				</FieldWrap>
+					</div>
+				)}
 			</div>
-		</Card>
+			<form
+				className='flex min-w-0 gap-2'
+				onSubmit={(e) => {
+					e.preventDefault();
+					send();
+				}}>
+				<Input
+					aria-label={title}
+					className='min-w-0'
+					name={slot}
+					placeholder={en ? 'Message...' : 'Nhập tin nhắn...'}
+					value={text}
+					onChange={(e) => setText(e.target.value)}
+				/>
+				<Button type='submit' isDisable={pending || !text.trim()} variant='solid'>
+					{en ? 'Send' : 'Gửi'}
+				</Button>
+			</form>
+		</section>
 	);
 };
-
 const LangChainChatClient = () => {
-	const [resetTick, setResetTick] = useState(0);
-
-	const resetBoth = () => {
-		Promise.all([
-			postLangChainQuestionsApiCall({ dataToPost: { sessionId: 'session-a', reset: true } }),
-			postLangChainQuestionsApiCall({ dataToPost: { sessionId: 'session-b', reset: true } }),
-		]).catch(() => {});
-		setResetTick((prev) => prev + 1);
+	const en = useTranslation().i18n.language === 'en';
+	const [sessions, setSessions] = useState(() => ({ A: newId(), B: newId() }));
+	const reset = (slots: ('A' | 'B')[]) => {
+		const next = { ...sessions };
+		slots.forEach((slot) => {
+			postLangChainQuestionsApiCall({
+				dataToPost: { sessionId: sessions[slot], reset: true },
+			}).catch(() => {});
+			next[slot] = newId();
+		});
+		setSessions(next);
 	};
-
 	return (
 		<PageWrapper>
 			<AiPageHeader
 				moduleId='lang-chain-chat'
-				onReset={resetBoth}
-				resetLabel='Reset cả 2 phiên'
+				onReset={() => reset(['A', 'B'])}
+				resetLabel={en ? 'Reset both' : 'Đặt lại cả hai'}
 			/>
-			<Container className='py-4'>
-				<div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
-					<SessionChatPanel
-						key={`a-${resetTick}`}
-						sessionId='session-a'
-						title='Phiên hội thoại A'
-						resetSignal={resetTick}
+			<Container className='grid grid-cols-1 gap-4 py-4 lg:grid-cols-2'>
+				{(['A', 'B'] as const).map((slot) => (
+					<SessionPanel
+						key={sessions[slot]}
+						sessionId={sessions[slot]}
+						slot={slot}
+						en={en}
+						onReset={() => reset([slot])}
 					/>
-					<SessionChatPanel
-						key={`b-${resetTick}`}
-						sessionId='session-b'
-						title='Phiên hội thoại B'
-						resetSignal={resetTick}
-					/>
-				</div>
+				))}
 			</Container>
 		</PageWrapper>
 	);
 };
-
 export default LangChainChatClient;

@@ -7,7 +7,8 @@ import Card, { CardBody, CardHeader, CardHeaderChild, CardTitle } from '@/compon
 import Button from '@/components/ui/Button';
 import Input from '@/components/form/Input';
 import LoaderDotsCommon from '@/components/LoaderDots.common';
-import { CREATED, FAILED, PENDING, SUCCESSFUL } from '@/constant';
+import useAiRequest from '@/hooks/useAiRequest';
+import { useTranslation } from 'react-i18next';
 import { replaceObjectApiCall } from '@/apiCalls/ai-demos/replaceObjectApiCall';
 import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
 import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
@@ -19,13 +20,15 @@ const ReplaceObjectClient = () => {
 	const contextRef = useRef<CanvasRenderingContext2D | null>(null);
 	const hiddenContextRef = useRef<CanvasRenderingContext2D | null>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
+	const original = useRef('');
+	const masked = useRef(false);
 
 	const [isDrawing, setIsDrawing] = useState(false);
 	const [generatedImage, setGeneratedImage] = useState<string | null>(null);
 	const [lineWidth, setLineWidth] = useState(28);
 	const [prompt, setPrompt] = useState('');
-	const [apiStatus, setApiStatus] = useState(CREATED);
-	const [errorMessage, setErrorMessage] = useState('');
+	const { run, pending, cancel, error: errorMessage, setError: setErrorMessage } = useAiRequest();
+	const en = useTranslation().i18n.language === 'en';
 
 	useEffect(() => {
 		const canvas = canvasRef.current;
@@ -33,7 +36,7 @@ const ReplaceObjectClient = () => {
 		if (!canvas || !hiddenCanvas || !canvas.parentElement) return;
 
 		const rect = canvas.parentElement.getBoundingClientRect();
-		const width = Math.max(Math.floor(rect.width), 320);
+		const width = Math.max(Math.floor(rect.width) - 2, 1);
 		const height = 420;
 		const scale = window.devicePixelRatio || 1;
 
@@ -63,17 +66,19 @@ const ReplaceObjectClient = () => {
 		hiddenCtx.lineJoin = 'round';
 		hiddenCtx.strokeStyle = '#ffffff';
 		hiddenCtx.lineWidth = lineWidth;
+		hiddenCtx.globalCompositeOperation = 'source-over';
 		hiddenCtx.fillStyle = '#000000';
 		hiddenCtx.fillRect(0, 0, width, height);
 		hiddenContextRef.current = hiddenCtx;
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 
-	const startDrawing = (event: React.MouseEvent<HTMLCanvasElement>) => {
+	const startDrawing = (event: React.PointerEvent<HTMLCanvasElement>) => {
 		const { offsetX, offsetY } = event.nativeEvent;
 		if (!contextRef.current || !hiddenContextRef.current) return;
 		contextRef.current.lineWidth = lineWidth;
 		hiddenContextRef.current.lineWidth = lineWidth;
+		hiddenContextRef.current.globalCompositeOperation = 'destination-out';
 		contextRef.current.beginPath();
 		contextRef.current.moveTo(offsetX, offsetY);
 		hiddenContextRef.current.beginPath();
@@ -87,13 +92,14 @@ const ReplaceObjectClient = () => {
 		setIsDrawing(false);
 	};
 
-	const draw = (event: React.MouseEvent<HTMLCanvasElement>) => {
+	const draw = (event: React.PointerEvent<HTMLCanvasElement>) => {
 		if (!isDrawing || !contextRef.current || !hiddenContextRef.current) return;
 		const { offsetX, offsetY } = event.nativeEvent;
 		contextRef.current.lineTo(offsetX, offsetY);
 		contextRef.current.stroke();
 		hiddenContextRef.current.lineTo(offsetX, offsetY);
 		hiddenContextRef.current.stroke();
+		masked.current = true;
 	};
 
 	const clearCanvas = () => {
@@ -105,10 +111,13 @@ const ReplaceObjectClient = () => {
 		const scale = window.devicePixelRatio || 1;
 		ctx.fillStyle = '#e4e4e7';
 		ctx.fillRect(0, 0, canvas.width / scale, canvas.height / scale);
+		hiddenCtx.globalCompositeOperation = 'source-over';
 		hiddenCtx.fillStyle = '#000000';
 		hiddenCtx.fillRect(0, 0, hiddenCanvas.width / scale, hiddenCanvas.height / scale);
 		setGeneratedImage(null);
-		setApiStatus(CREATED);
+		original.current = '';
+		masked.current = false;
+		cancel();
 		setErrorMessage('');
 	};
 
@@ -119,6 +128,10 @@ const ReplaceObjectClient = () => {
 		if (!file || !canvas || !ctx) return;
 
 		const reader = new FileReader();
+		cancel();
+		setGeneratedImage(null);
+		original.current = '';
+		masked.current = false;
 		reader.onload = (ev) => {
 			const result = ev.target?.result;
 			if (typeof result !== 'string') return;
@@ -127,26 +140,39 @@ const ReplaceObjectClient = () => {
 				const scale = window.devicePixelRatio || 1;
 				ctx.clearRect(0, 0, canvas.width / scale, canvas.height / scale);
 				ctx.drawImage(img, 0, 0, canvas.width / scale, canvas.height / scale);
+				[, original.current] = canvas.toDataURL('image/png').split(',');
+				const hidden = hiddenContextRef.current;
+				if (hidden) {
+					hidden.globalCompositeOperation = 'source-over';
+					hidden.fillRect(0, 0, canvas.width / scale, canvas.height / scale);
+				}
 			};
 			img.src = result;
 		};
 		reader.readAsDataURL(file);
 	};
 
-	const sendImageToAPI = async () => {
+	const sendImageToAPI = () => {
 		if (!canvasRef.current || !hiddenCanvasRef.current) return;
 		if (!prompt.trim()) {
-			setErrorMessage('Vui lòng nhập mô tả vật thể muốn thay thế.');
-			setApiStatus(FAILED);
+			setErrorMessage(
+				en ? 'Enter a description.' : 'Vui lòng nhập mô tả vật thể muốn thay thế.',
+			);
+
 			return;
 		}
-		const base64Original = canvasRef.current.toDataURL('image/png').split(',')[1];
+		if (!original.current || !masked.current) {
+			setErrorMessage(
+				en ? 'Upload a photo and mark the selection.' : 'Hãy tải ảnh và tô vùng cần thay.',
+			);
+			return;
+		}
+		const base64Original = original.current;
 		const base64Masked = hiddenCanvasRef.current.toDataURL('image/png').split(',')[1];
 
-		setErrorMessage('');
-		setApiStatus(PENDING);
-		try {
+		run(async (signal) => {
 			const response = await replaceObjectApiCall({
+				signal,
 				dataToPost: {
 					base64Original,
 					base64Masked,
@@ -156,39 +182,32 @@ const ReplaceObjectClient = () => {
 			const data = response.data as { b64_json?: string; image?: string };
 			const img = data?.b64_json || data?.image;
 			if (!img) throw new Error('Backend không trả về dữ liệu ảnh.');
-			setGeneratedImage(img);
-			setApiStatus(SUCCESSFUL);
-		} catch (error) {
-			const err = error as { response?: { data?: { error?: string } }; message?: string };
-			setErrorMessage(
-				err?.response?.data?.error ||
-					err?.message ||
-					'Chưa thể thay thế vật thể. Vui lòng thử lại.',
-			);
-			setApiStatus(FAILED);
-		}
+			return img;
+		}, setGeneratedImage).catch(() => {});
 	};
 
 	return (
 		<PageWrapper>
-			<AiPageHeader moduleId='replace-object' onReset={clearCanvas} resetLabel='Xoá vùng tô' />
-			{apiStatus === FAILED && (
-				<AiErrorAlert
-					message={errorMessage}
-					service='backend'
-					onDismiss={() => setApiStatus(CREATED)}
-				/>
+			<AiPageHeader
+				moduleId='replace-object'
+				onReset={clearCanvas}
+				resetLabel={en ? 'Clear canvas' : 'Xoá vùng tô'}
+			/>
+			{errorMessage && (
+				<AiErrorAlert message={errorMessage} service='backend' onDismiss={() => cancel()} />
 			)}
 			<Container className='space-y-4 py-4'>
 				<div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
 					<Card className='border border-zinc-200 dark:border-zinc-800'>
 						<CardHeader className='border-b border-zinc-200 dark:border-zinc-800'>
 							<CardHeaderChild>
-								<CardTitle className='text-sm'>Ảnh gốc &amp; tô vùng Mask</CardTitle>
+								<CardTitle className='text-sm'>
+									{en ? 'Image and mask' : 'Ảnh gốc và vùng cần thay'}
+								</CardTitle>
 							</CardHeaderChild>
 							<CardHeaderChild>
 								<label className='flex items-center gap-2 text-xs text-zinc-500'>
-									Cỡ cọ: {lineWidth}px
+									{en ? 'Brush size' : 'Cỡ cọ'} {lineWidth}px
 									<input
 										type='range'
 										min={5}
@@ -204,11 +223,11 @@ const ReplaceObjectClient = () => {
 							<div className='overflow-hidden rounded-xl border border-zinc-300 bg-zinc-200 dark:border-zinc-700 dark:bg-zinc-800'>
 								<canvas
 									ref={canvasRef}
-									onMouseDown={startDrawing}
-									onMouseUp={finishDrawing}
-									onMouseLeave={finishDrawing}
-									onMouseMove={draw}
-									className='block cursor-crosshair'
+									onPointerDown={startDrawing}
+									onPointerUp={finishDrawing}
+									onPointerLeave={finishDrawing}
+									onPointerMove={draw}
+									className='block cursor-crosshair touch-none'
 								/>
 								<canvas ref={hiddenCanvasRef} className='hidden' />
 							</div>
@@ -218,7 +237,9 @@ const ReplaceObjectClient = () => {
 					<Card className='border border-zinc-200 dark:border-zinc-800'>
 						<CardHeader className='border-b border-zinc-200 dark:border-zinc-800'>
 							<CardHeaderChild>
-								<CardTitle className='text-sm'>Kết quả chỉnh sửa</CardTitle>
+								<CardTitle className='text-sm'>
+									{en ? 'Edited image' : 'Kết quả chỉnh sửa'}
+								</CardTitle>
 							</CardHeaderChild>
 							{generatedImage && (
 								<CardHeaderChild>
@@ -233,28 +254,34 @@ const ReplaceObjectClient = () => {
 											link.download = 'viet-ai-hub-edited.png';
 											link.click();
 										}}>
-										Tải xuống
+										{en ? 'Download' : 'Tải xuống'}
 									</Button>
 								</CardHeaderChild>
 							)}
 						</CardHeader>
 						<CardBody className='flex min-h-[420px] items-center justify-center'>
-							{apiStatus === PENDING ? (
+							{pending && (
 								<div className='flex flex-col items-center gap-2 text-sm text-zinc-500'>
 									<LoaderDotsCommon />
-									<span>Đang chỉnh sửa vùng ảnh...</span>
+									<span>
+										{en ? 'Editing selection...' : 'Đang chỉnh sửa vùng ảnh...'}
+									</span>
 								</div>
-							) : generatedImage ? (
+							)}
+							{!pending && generatedImage && (
 								<Image
 									src={`data:image/png;base64,${generatedImage}`}
-									alt='Kết quả thay thế vật thể'
+									alt={en ? 'Edited image' : 'Kết quả thay thế vật thể'}
 									width={512}
 									height={512}
 									className='max-h-[420px] w-auto rounded-xl border border-zinc-200 object-contain dark:border-zinc-800'
 								/>
-							) : (
+							)}
+							{!pending && !generatedImage && (
 								<p className='text-sm text-zinc-500'>
-									Tải ảnh lên, tô vùng cần thay thế rồi nhập mô tả ở thanh bên dưới.
+									{en
+										? 'Upload an image, paint the area to change, then describe the replacement.'
+										: 'Tải ảnh lên, tô vùng cần thay thế rồi nhập mô tả ở thanh bên dưới.'}
 								</p>
 							)}
 						</CardBody>
@@ -275,12 +302,16 @@ const ReplaceObjectClient = () => {
 							color='zinc'
 							icon='HeroCloudArrowUp'
 							onClick={() => fileInputRef.current?.click()}>
-							Tải ảnh lên
+							{en ? 'Upload image' : 'Tải ảnh lên'}
 						</Button>
 						<div className='min-w-[220px] grow'>
 							<Input
 								name='prompt'
-								placeholder='Nhập mô tả vật thể thay thế (ví dụ: thay cốc cà phê bằng chậu cây nhỏ)...'
+								placeholder={
+									en
+										? 'Describe the replacement object...'
+										: 'Nhập mô tả vật thể thay thế (ví dụ: thay cốc cà phê bằng chậu cây nhỏ)...'
+								}
 								value={prompt}
 								onChange={(e) => setPrompt(e.target.value)}
 							/>
@@ -288,12 +319,16 @@ const ReplaceObjectClient = () => {
 						<Button
 							variant='solid'
 							icon='HeroSparkles'
-							isDisable={apiStatus === PENDING}
+							isDisable={pending}
 							onClick={sendImageToAPI}>
-							{apiStatus === PENDING ? 'Đang xử lý...' : 'Thay thế vật thể'}
+							{en ? 'Replace object' : 'Thay thế vật thể'}
 						</Button>
-						<Button variant='outline' color='red' icon='HeroTrash' onClick={clearCanvas}>
-							Xoá
+						<Button
+							variant='outline'
+							color='red'
+							icon='HeroTrash'
+							onClick={clearCanvas}>
+							{en ? 'Clear' : 'Xoá'}
 						</Button>
 					</CardBody>
 				</Card>

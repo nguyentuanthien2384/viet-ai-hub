@@ -36,4 +36,3 @@ const AiPromptSuggestions: FC<IAiPromptSuggestionsProps> = ({
 };
 
 export default AiPromptSuggestions;
-

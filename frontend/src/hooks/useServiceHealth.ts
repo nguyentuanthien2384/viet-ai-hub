@@ -2,7 +2,17 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
+type Providers = Record<
+	'chat' | 'tts' | 'stt' | 'image',
+	'openai' | 'gemini' | 'anthropic' | 'gwai'
+>;
+
 export interface IServiceState {
+	search_missing?: string[];
+	video_missing?: string[];
+	video_provider?: 'storyboard' | 'gemini';
+	provider?: string;
+	providers?: Providers;
 	online: boolean;
 	configured: boolean;
 	missing: string[];
@@ -31,6 +41,11 @@ async function fetchOne(url: string): Promise<IServiceState> {
 		const res = await fetch(url, { cache: 'no-store' });
 		if (!res.ok) return { ...DEFAULT_STATE };
 		const data = (await res.json()) as {
+			providers?: Providers;
+			search_missing?: string[];
+			video_missing?: string[];
+			video_provider?: IServiceState['video_provider'];
+			provider?: string;
 			configured?: boolean;
 			missing?: string[];
 			capabilities?: string[];
@@ -38,6 +53,11 @@ async function fetchOne(url: string): Promise<IServiceState> {
 		};
 		return {
 			online: true,
+			providers: data.providers,
+			search_missing: data.search_missing,
+			video_missing: data.video_missing,
+			video_provider: data.video_provider,
+			provider: data.provider,
 			configured: Boolean(data.configured),
 			missing: Array.isArray(data.missing) ? data.missing : [],
 			capabilities: Array.isArray(data.capabilities) ? data.capabilities : undefined,
@@ -104,3 +124,34 @@ export default function useServiceHealth() {
 	};
 }
 
+export function moduleHealth(id: string, service: IServiceState) {
+	const requirements: Record<string, string[]> = {
+		'segment-inpaint': ['HUB_SERVICE_TOKEN'],
+		video: ['HUB_SERVICE_TOKEN', ...(service.video_missing ?? ['GEMINI_KEY'])],
+		'rag-chat-bot': ['HUB_SERVICE_TOKEN', ...(service.search_missing ?? service.missing)],
+	};
+	if (service.providers) {
+		const features: Record<string, keyof Providers> = {
+			'text-to-speech': 'tts',
+			'speech-recognition': 'stt',
+			photo: 'image',
+			'sketch-to-image': 'image',
+			'replace-object': 'image',
+		};
+		const provider = service.providers[features[id] || 'chat'];
+		const keys = {
+			gemini: 'GEMINI_KEY',
+			openai: 'OPENAI_TOKEN',
+			anthropic: 'ANTHROPIC_API_KEY',
+			gwai: 'GWAI_API_KEY',
+		};
+		requirements[id] = ['HUB_SERVICE_TOKEN', keys[provider]];
+	}
+	const required = requirements[id];
+	if (!required) return service;
+	return {
+		...service,
+		missing: service.missing.filter((key) => required.includes(key)),
+		configured: service.online && required.every((key) => !service.missing.includes(key)),
+	};
+}

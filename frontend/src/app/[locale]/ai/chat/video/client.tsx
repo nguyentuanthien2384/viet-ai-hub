@@ -1,67 +1,153 @@
 'use client';
 
-import React from 'react';
-import Link from 'next/link';
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
+import { useTranslation } from 'react-i18next';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
 import Container from '@/components/layouts/Container/Container';
-import Card, { CardBody } from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
-import Icon from '@/components/icon/Icon';
-import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
+import useAiRequest from '@/hooks/useAiRequest';
+import useServiceHealth from '@/hooks/useServiceHealth';
+import AiPageHeader from '../../_common/AiPageHeader.common';
+import AiErrorAlert from '../../_common/AiErrorAlert.common';
 
-const ChatVideoClient = () => {
+const VideoClient = () => {
+	const en = useTranslation().i18n.language === 'en';
+	const [prompt, setPrompt] = useState('');
+	const [video, setVideo] = useState('');
+	const [narration, setNarration] = useState('');
+	const [captions, setCaptions] = useState('');
+	const { rag, loading } = useServiceHealth();
+	const storyboard = rag.video_provider === 'storyboard';
+	const { run, cancel, error, pending } = useAiRequest();
+	useEffect(
+		() => () => {
+			if (video) URL.revokeObjectURL(video);
+			if (captions) URL.revokeObjectURL(captions);
+		},
+		[video, captions],
+	);
+	const reset = () => {
+		cancel();
+		setPrompt('');
+		setVideo('');
+		setNarration('');
+		setCaptions('');
+	};
+	const generate = () => {
+		if (!prompt.trim() || pending) return;
+		setVideo('');
+		setNarration('');
+		setCaptions('');
+		run(
+			async (signal) => {
+				const result = await axios.post<{
+					video: string;
+					narration?: string;
+					captions?: string;
+				}>(
+					'/api/rag/video',
+					{ prompt: prompt.trim(), language: en ? 'en' : 'vi' },
+					{ signal },
+				);
+				const bytes = Uint8Array.from(atob(result.data.video), (char) =>
+					char.charCodeAt(0),
+				);
+				return {
+					blob: new Blob([bytes], { type: 'video/mp4' }),
+					script: result.data.narration || '',
+					vtt: result.data.captions,
+				};
+			},
+			({ blob, script, vtt }) => {
+				setVideo(URL.createObjectURL(blob));
+				setNarration(script);
+				if (vtt) setCaptions(URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })));
+			},
+		).catch(() => {});
+	};
 	return (
 		<PageWrapper>
-			<AiPageHeader moduleId='video' />
-			<Container className='space-y-4 py-4'>
-				<div className='flex items-start gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-800 dark:text-amber-200'>
-					<Icon
-						icon='HeroInformationCircle'
-						className='mt-0.5 shrink-0 text-xl text-amber-500'
-					/>
-					<div className='space-y-1'>
-						<div className='font-semibold'>
-							Chế độ UI Preview — Chưa kết nối nhà cung cấp Video AI
-						</div>
-						<p className='text-xs opacity-90'>
-							Trang này chỉ minh hoạ bố cục giao diện Studio tạo video bằng AI. Khi bổ
-							sung endpoint video backend, bạn có thể kích hoạt trực tiếp tại đây.
+			<AiPageHeader
+				moduleId='video'
+				onReset={reset}
+				resetLabel={en ? 'New video' : 'Video mới'}
+			/>
+			<Container className='space-y-5 py-6'>
+				<div className='mx-auto flex max-w-3xl flex-col gap-4 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-700'>
+					<label className='flex flex-col gap-2 font-semibold'>
+						{en ? 'Describe your story' : 'Mô tả câu chuyện'}
+						<textarea
+							rows={4}
+							maxLength={1000}
+							value={prompt}
+							disabled={pending}
+							onChange={(e) => setPrompt(e.target.value)}
+							placeholder={
+								en
+									? 'A quiet morning at a coffee shop in Hoi An, from sunrise to the first sip…'
+									: 'Một sáng ở Hội An, từ tia nắng đầu tiên đến ngụm cà phê phin đầu ngày…'
+							}
+							className='rounded-xl border border-zinc-300 bg-transparent p-3 font-normal dark:border-zinc-700'
+						/>
+					</label>
+					{storyboard && (
+						<p className='text-sm'>
+							{en
+								? 'Claude writes the script. FFmpeg combines three GPT Image stills with English narration by Gemini TTS.'
+								: 'Claude viết kịch bản. FFmpeg ghép ba ảnh tĩnh từ GPT Image với lời bình tiếng Việt do Gemini TTS đọc.'}
 						</p>
-					</div>
+					)}
+					<p className='text-sm text-zinc-500'>
+						{!loading && (storyboard ? 'MP4 · 1280 × 720' : 'Gemini Omni · MP4 · 3 s')}{' '}
+						{en
+							? 'Generation can take several minutes. API charges may apply even if you stop waiting.'
+							: 'Quá trình dựng có thể mất vài phút. Dừng chờ vẫn có thể phát sinh phí API.'}
+					</p>
+					{pending ? (
+						<Button onClick={cancel}>{en ? 'Stop waiting' : 'Dừng chờ'}</Button>
+					) : (
+						<Button variant='solid' onClick={generate} isDisable={!prompt.trim()}>
+							{en ? 'Generate video' : 'Tạo video'}
+						</Button>
+					)}
+					{pending && <p role='status'>{en ? 'Generating video…' : 'Đang tạo video…'}</p>}
+					{error && <AiErrorAlert message={error} />}
+					{video && (
+						<>
+							<video
+								className='w-full rounded-xl bg-black'
+								src={video}
+								controls
+								playsInline
+								preload='metadata'
+								aria-label={en ? 'Generated video' : 'Video đã tạo'}>
+								<track
+									kind='captions'
+									src={captions || undefined}
+									srcLang={en ? 'en' : 'vi'}
+									label={en ? 'English' : 'Tiếng Việt'}
+								/>
+							</video>
+							{narration && (
+								<details>
+									<summary className='cursor-pointer'>
+										{en ? 'Narration transcript' : 'Lời bình'}
+									</summary>
+									<p className='mt-2 whitespace-pre-line'>{narration}</p>
+								</details>
+							)}
+							<a
+								download='viet-ai.mp4'
+								className='text-blue-600 underline'
+								href={video}>
+								{en ? 'Download MP4' : 'Tải MP4'}
+							</a>
+						</>
+					)}
 				</div>
-
-				<Card className='border border-zinc-200 dark:border-zinc-800'>
-					<CardBody className='flex min-h-[380px] flex-col items-center justify-center gap-4 text-center'>
-						<div className='flex h-16 w-16 items-center justify-center rounded-2xl bg-violet-500/15'>
-							<Icon icon='HeroFilm' className='text-4xl text-violet-500' />
-						</div>
-						<div className='max-w-md space-y-2'>
-							<h2 className='text-lg font-semibold text-zinc-900 dark:text-zinc-100'>
-								Video Studio đang ở lộ trình mở rộng
-							</h2>
-							<p className='text-sm text-zinc-500'>
-								Trong lúc chờ tích hợp model sinh video, bạn có thể trải nghiệm các
-								công cụ đã kết nối sẵn như Tạo ảnh AI, Phác thảo thành ảnh hoặc Chuyển
-								văn bản thành giọng nói.
-							</p>
-						</div>
-						<div className='flex flex-wrap justify-center gap-2'>
-							<Link href='/ai/chat/photo'>
-								<Button variant='solid' size='sm' icon='HeroPhoto'>
-									Mở Photo Studio
-								</Button>
-							</Link>
-							<Link href='/ai/chat/text-to-speech'>
-								<Button variant='outline' color='zinc' size='sm' icon='HeroMusicalNote'>
-									Mở Text to Speech
-								</Button>
-							</Link>
-						</div>
-					</CardBody>
-				</Card>
 			</Container>
 		</PageWrapper>
 	);
 };
-
-export default ChatVideoClient;
+export default VideoClient;

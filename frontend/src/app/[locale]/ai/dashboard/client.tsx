@@ -10,6 +10,7 @@ import Input from '@/components/form/Input';
 import Badge from '@/components/ui/Badge';
 import classNames from 'classnames';
 import Link from 'next/link';
+import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
 import Card, { CardBody } from '@/components/ui/Card';
@@ -20,10 +21,11 @@ import {
 	getLocalizedCategory,
 	getLocalizedModule,
 } from '@/config/aiCatalog.config';
-import useServiceHealth from '@/hooks/useServiceHealth';
+import useServiceHealth, { moduleHealth } from '@/hooks/useServiceHealth';
 
 const AiDashboardClient = () => {
 	const router = useRouter();
+	const { data: session } = useSession();
 	const { i18n } = useTranslation();
 	const isEn = i18n.language === 'en';
 	const { backend, rag, loading, refresh } = useServiceHealth();
@@ -33,7 +35,21 @@ const AiDashboardClient = () => {
 			const trimmed = formik.values.textField.trim();
 			const basePath = isEn ? '/en/ai/chat/chat-bot' : '/ai/chat/chat-bot';
 			if (trimmed) {
-				router.push(`${basePath}?q=${encodeURIComponent(trimmed)}`);
+				if (session?.user) {
+					sessionStorage.setItem(
+						'hub.quickPrompt',
+						JSON.stringify({
+							prompt: trimmed,
+							created: Date.now(),
+							user: session.user.name,
+						}),
+					);
+					router.push(basePath);
+				} else {
+					router.push(
+						`${isEn ? '/en' : ''}/login?callbackUrl=${encodeURIComponent(basePath)}`,
+					);
+				}
 			} else {
 				router.push(basePath);
 			}
@@ -59,7 +75,7 @@ const AiDashboardClient = () => {
 				text = isEn ? `Missing ${missingKeys}` : `Thiếu ${missingKeys}`;
 			} else {
 				color = 'emerald';
-				text = isEn ? 'Ready' : 'Sẵn sàng';
+				text = isEn ? 'Configured' : 'Đã cấu hình';
 			}
 		}
 		return (
@@ -116,7 +132,9 @@ const AiDashboardClient = () => {
 									<Button
 										className='ms-2'
 										icon='HeroMicrophone'
-										aria-label={isEn ? 'Speech Recognition' : 'Nhận diện giọng nói'}
+										aria-label={
+											isEn ? 'Speech Recognition' : 'Nhận diện giọng nói'
+										}
 										onClick={() =>
 											router.push(
 												isEn
@@ -149,11 +167,8 @@ const AiDashboardClient = () => {
 							<Icon icon='HeroSignal' className='text-base text-blue-500' />
 							{isEn ? 'Service Status:' : 'Trạng thái dịch vụ:'}
 						</span>
-						{renderServiceBadge('AI Backend (:5001)', backend)}
-						{renderServiceBadge(
-							isEn ? 'Vietnamese RAG (:5002)' : 'RAG Tiếng Việt (:5002)',
-							rag,
-						)}
+						{renderServiceBadge('AI Backend', backend)}
+						{renderServiceBadge(isEn ? 'Vietnamese RAG' : 'RAG Tiếng Việt', rag)}
 					</div>
 					<Button
 						variant='outline'
@@ -184,8 +199,13 @@ const AiDashboardClient = () => {
 											{catText.description}
 										</p>
 									</div>
-									<Badge variant='outline' color={category.color} className='text-xs'>
-										{isEn ? `${modules.length} tools` : `${modules.length} công cụ`}
+									<Badge
+										variant='outline'
+										color={category.color}
+										className='text-xs'>
+										{isEn
+											? `${modules.length} tools`
+											: `${modules.length} công cụ`}
 									</Badge>
 								</div>
 
@@ -193,12 +213,14 @@ const AiDashboardClient = () => {
 									{modules.map((mod) => {
 										const modText = getLocalizedModule(mod, i18n.language);
 										const state =
-											mod.service === 'backend'
-												? backend
-												: mod.service === 'rag'
-													? rag
-													: null;
-										let badgeColor: 'emerald' | 'amber' | 'red' | 'zinc' = 'zinc';
+											mod.service === 'preview'
+												? null
+												: moduleHealth(
+														mod.id,
+														{ backend, rag }[mod.service],
+													);
+										let badgeColor: 'emerald' | 'amber' | 'red' | 'zinc' =
+											'zinc';
 										let badgeLabel = 'UI Preview';
 										if (mod.service !== 'preview') {
 											if (loading) {
@@ -209,10 +231,10 @@ const AiDashboardClient = () => {
 												badgeLabel = 'Offline';
 											} else if (!state.configured) {
 												badgeColor = 'amber';
-												badgeLabel = isEn ? 'Needs API Key' : 'Cần API Key';
+												badgeLabel = isEn ? 'Needs setup' : 'Cần cấu hình';
 											} else {
 												badgeColor = 'emerald';
-												badgeLabel = isEn ? 'Ready' : 'Hoạt động';
+												badgeLabel = isEn ? 'Configured' : 'Đã cấu hình';
 											}
 										}
 
