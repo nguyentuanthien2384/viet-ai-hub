@@ -1,7 +1,40 @@
+const unprefixed = '/:path((?!(?:vi|en|api|_next|static)(?:/|$))[^.]+)';
+
 /** @type {import('next').NextConfig} */
-const backend = (process.env.BACKEND_URL || 'http://127.0.0.1:5001').replace(/\/$/, '');
-const rag = (process.env.RAG_URL || 'http://127.0.0.1:5002').replace(/\/$/, '');
 const nextConfig = {
+	poweredByHeader: false,
+	async headers() {
+		return [
+			{
+				source: '/:path*',
+				headers: [
+					{ key: 'X-Content-Type-Options', value: 'nosniff' },
+					{ key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+					{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+					{
+						key: 'Permissions-Policy',
+						value: 'camera=(), microphone=(self), geolocation=()',
+					},
+				],
+			},
+		];
+	},
+	// Relative destinations preserve the browser's origin, even behind a proxy.
+	async redirects() {
+		const has = [{ type: 'cookie', key: 'NEXT_LOCALE', value: 'en' }];
+		return [
+			{ source: '/', destination: '/en', permanent: false, has },
+			{ source: unprefixed, destination: '/en/:path', permanent: false, has },
+		];
+	},
+	async rewrites() {
+		return {
+			beforeFiles: [
+				{ source: '/', destination: '/vi' },
+				{ source: unprefixed, destination: '/vi/:path' },
+			],
+		};
+	},
 	experimental: {
 		optimizePackageImports: ['lodash', 'd3-fetch', 'd3-geo', 'd3-scale', 'framer-motion'],
 	},
@@ -13,12 +46,6 @@ const nextConfig = {
 			},
 		},
 	},
-	async rewrites() {
-		return [
-			{ source: '/api/backend/:path*', destination: `${backend}/:path*` },
-			{ source: '/api/rag/:path*', destination: `${rag}/api/:path*` },
-		];
-	},
 	webpack: function (config, { dev }) {
 		config.module.rules.push({
 			test: /\.md$/,
@@ -27,7 +54,8 @@ const nextConfig = {
 		if (dev) {
 			config.watchOptions = {
 				...config.watchOptions,
-				ignored: /[\\/](node_modules|\.git|\.next|pagefile\.sys|DumpStack\.log\.tmp|System Volume Information)/i,
+				ignored:
+					/[\\/](node_modules|\.git|\.next|pagefile\.sys|DumpStack\.log\.tmp|System Volume Information)/i,
 			};
 		}
 		return config;
@@ -47,18 +75,6 @@ const nextConfig = {
 				port: '',
 			},
 		],
-	},
-	eslint: {
-		// Warning: This allows production builds to successfully complete even if
-		// your project has ESLint errors.
-		ignoreDuringBuilds: true,
-	},
-	typescript: {
-		// !! WARN !!
-		// Dangerously allow production builds to successfully complete even if
-		// your project has type errors.
-		// !! WARN !!
-		ignoreBuildErrors: true,
 	},
 };
 

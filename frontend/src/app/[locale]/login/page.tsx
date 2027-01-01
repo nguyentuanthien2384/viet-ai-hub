@@ -1,207 +1,99 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { getProviders, signIn } from 'next-auth/react';
+import { useTranslation } from 'react-i18next';
+import Link from 'next/link';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
 import Button from '@/components/ui/Button';
-import classNames from 'classnames';
-import { useFormik } from 'formik';
-import usersDb from '@/mocks/db/users.db';
-import LogoTemplate from '@/templates/layouts/Logo/Logo.template';
-import Validation from '@/components/form/Validation';
-import FieldWrap from '@/components/form/FieldWrap';
-import Icon from '@/components/icon/Icon';
 import Input from '@/components/form/Input';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { signIn } from 'next-auth/react';
-
-type TValues = {
-	username: string;
-	password: string;
-};
 
 const LoginPage = () => {
-	const router = useRouter();
-
-	const [passwordShowStatus, setPasswordShowStatus] = useState<boolean>(false);
-	const formik = useFormik({
-		initialValues: {
-			username: usersDb[5].username,
-			password: usersDb[5].password,
-		},
-		validate: (values: TValues) => {
-			const errors: Partial<TValues> = {};
-
-			if (!values.username) {
-				errors.username = 'Required';
-			}
-
-			if (!values.password) {
-				errors.password = 'Required';
-			}
-
-			return errors;
-		},
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		onSubmit: async (values: TValues, { setFieldError }) => {
-			const res = await signIn('credentials', {
-				username: values.username,
-				password: values.password,
+	const { i18n } = useTranslation();
+	const en = i18n.language === 'en';
+	const home = en ? '/en' : '/';
+	const [busy, setBusy] = useState(false);
+	const [failed, setFailed] = useState(false);
+	const [providers, setProviders] = useState<string[]>([]);
+	useEffect(() => {
+		getProviders()
+			.then((data) =>
+				setProviders(Object.keys(data || {}).filter((id) => id !== 'credentials')),
+			)
+			.catch(() => setFailed(true));
+	}, []);
+	const target = () => {
+		const path = new URLSearchParams(window.location.search).get('callbackUrl');
+		return path && /^\/(?:en\/)?ai\/(?:dashboard|chat\/[a-z-]+)$/.test(path) ? path : home;
+	};
+	const login = async (e: React.FormEvent<HTMLFormElement>) => {
+		e.preventDefault();
+		if (busy) return;
+		const fields = new FormData(e.currentTarget);
+		setBusy(true);
+		setFailed(false);
+		try {
+			const result = await signIn('credentials', {
+				username: fields.get('username'),
+				password: fields.get('password'),
 				redirect: false,
 			});
-
-			if (!res?.error) {
-				const rawCallback =
-					typeof window !== 'undefined'
-						? new URLSearchParams(window.location.search).get('callbackUrl')
-						: null;
-				const target = rawCallback && rawCallback.startsWith('/') ? rawCallback : '/';
-				router.push(target);
-			}
-
-			// onLogin(values.username, values.password)
-			// 	.then(() => {})
-			// 	.catch((e: Error) => {
-			// 		if (e.cause === 'username') {
-			// 			setFieldError('username', e.message);
-			// 			setFieldError('password', e.message);
-			// 		}
-			// 		if (e.cause === 'password') setFieldError('password', e.message);
-			// 	});
-		},
-	});
-
+			if (result?.ok && !result.error) window.location.assign(target());
+			else setFailed(true);
+		} catch {
+			setFailed(true);
+		} finally {
+			setBusy(false);
+		}
+	};
 	return (
-		<PageWrapper className='bg-white dark:bg-inherit'>
-			<div className='container mx-auto flex h-full items-center justify-center'>
-				<div className='flex max-w-sm flex-col gap-8'>
-					<div>
-						<Link href='/' aria-label='Logo'>
-							<LogoTemplate className='h-12' />
-						</Link>
-					</div>
-					<div>
-						<span className='text-4xl font-semibold'>Sign in</span>
-					</div>
-					<div>
-						<span>Sign up with Open account</span>
-					</div>
-					<div className='grid grid-cols-12 gap-4'>
-						<div className='col-span-6'>
-							<Button
-								icon='CustomGoogle'
-								variant='outline'
-								color='zinc'
-								size='lg'
-								className='w-full'
-								onClick={() => signIn('google', { callbackUrl: '/' })}>
-								Google
-							</Button>
-						</div>
-						<div className='col-span-6'>
-							<Button
-								icon='CustomApple'
-								variant='outline'
-								color='zinc'
-								size='lg'
-								className='w-full'
-								onClick={() => signIn('google', { callbackUrl: '/' })}>
-								Apple
-							</Button>
-						</div>
-					</div>
-					<div className='border border-zinc-500/25 dark:border-zinc-500/50' />
-					<div>
-						<span>Or continue with email address</span>
-					</div>
-					<form className='flex flex-col gap-4' noValidate>
-						<div
-							className={classNames({
-								'mb-2': !formik.isValid,
-							})}>
-							<Validation
-								isValid={formik.isValid}
-								isTouched={formik.touched.username}
-								invalidFeedback={formik.errors.username}
-								validFeedback='Good'>
-								<FieldWrap
-									firstSuffix={<Icon icon='HeroEnvelope' className='mx-2' />}>
-									<Input
-										dimension='lg'
-										id='username'
-										autoComplete='username'
-										name='username'
-										placeholder='Email or username'
-										value={formik.values.username}
-										onChange={formik.handleChange}
-										onBlur={formik.handleBlur}
-									/>
-								</FieldWrap>
-							</Validation>
-						</div>
-						<div
-							className={classNames({
-								'mb-2': !formik.isValid,
-							})}>
-							<Validation
-								isValid={formik.isValid}
-								isTouched={formik.touched.password}
-								invalidFeedback={formik.errors.password}
-								validFeedback='Good'>
-								<FieldWrap
-									firstSuffix={<Icon icon='HeroKey' className='mx-2' />}
-									lastSuffix={
-										<Icon
-											className='mx-2 cursor-pointer'
-											icon={passwordShowStatus ? 'HeroEyeSlash' : 'HeroEye'}
-											onClick={() => {
-												setPasswordShowStatus(!passwordShowStatus);
-											}}
-										/>
-									}>
-									<Input
-										dimension='lg'
-										type={passwordShowStatus ? 'text' : 'password'}
-										autoComplete='current-password'
-										id='password'
-										name='password'
-										placeholder='Password'
-										value={formik.values.password}
-										onChange={formik.handleChange}
-										onBlur={formik.handleBlur}
-									/>
-								</FieldWrap>
-							</Validation>
-						</div>
-						<div>
-							<Button
-								size='lg'
-								variant='solid'
-								className='w-full font-semibold'
-								onClick={() => formik.handleSubmit()}>
-								Sign in
-							</Button>
-						</div>
-					</form>
-					<div>
-						<span className='text-zinc-500'>
-							This site is protected by reCAPTCHA and the Google Privacy Policy.
-						</span>
-					</div>
-					<div>
-						<span className='flex gap-2 text-sm'>
-							<span className='text-zinc-400 dark:text-zinc-600'>
-								Don’t have an account?
-							</span>
-							<Link href='/' className='hover:text-inherit'>
-								Sign up
-							</Link>
-						</span>
-					</div>
-				</div>
-			</div>
+		<PageWrapper className='items-center justify-center px-5 py-10'>
+			<form
+				onSubmit={login}
+				className='flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm dark:border-zinc-700 dark:bg-zinc-900'>
+				<Link href={home} className='font-semibold text-blue-600'>
+					Viet AI Hub
+				</Link>
+				<h1 className='text-2xl font-bold'>{en ? 'Sign in' : 'Đăng nhập'}</h1>
+				<label htmlFor='username'>
+					{en ? 'Username' : 'Tên đăng nhập'}
+					<Input id='username' name='username' required autoComplete='username' />
+				</label>
+				<label htmlFor='password'>
+					{en ? 'Password' : 'Mật khẩu'}
+					<Input
+						id='password'
+						name='password'
+						required
+						type='password'
+						autoComplete='current-password'
+					/>
+				</label>
+				{failed && (
+					<p role='alert' className='text-sm text-red-600'>
+						{en
+							? 'Unable to sign in. Check your credentials or try again later.'
+							: 'Không thể đăng nhập. Kiểm tra thông tin tài khoản hoặc thử lại sau.'}
+					</p>
+				)}
+				<Button type='submit' variant='solid' isLoading={busy}>
+					{en ? 'Sign in' : 'Đăng nhập'}
+				</Button>
+				{providers.map((id) => (
+					<Button
+						key={id}
+						variant='outline'
+						onClick={() => signIn(id, { callbackUrl: target() })}>
+						{id === 'google' ? 'Google' : 'GitHub'}
+					</Button>
+				))}
+				<p className='text-sm text-zinc-500'>
+					{en
+						? 'Contact your workspace administrator for an account.'
+						: 'Liên hệ quản trị viên để được cấp tài khoản.'}
+				</p>
+			</form>
 		</PageWrapper>
 	);
 };
-
 export default LoginPage;
