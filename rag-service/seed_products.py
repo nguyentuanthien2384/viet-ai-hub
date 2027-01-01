@@ -1,10 +1,10 @@
-"""Seed explicitly fictional demo products into a dedicated Atlas collection."""
+"""Seed explicitly fictional demo products into a dedicated MongoDB collection."""
 import json
 import os
 from pathlib import Path
 from dotenv import load_dotenv
 from pymongo import MongoClient
-from sentence_transformers import SentenceTransformer
+from embeddings.local_model import load_embedding
 
 load_dotenv()
 if __name__ == '__main__':
@@ -15,7 +15,7 @@ if __name__ == '__main__':
     if not args.yes:
         parser.error('Use --yes only on a demo database/collection')
     products = json.loads((Path(__file__).parent / 'data/products.sample.json').read_text(encoding='utf-8'))
-    model = SentenceTransformer(os.getenv('EMBEDDING_MODEL', 'keepitreal/vietnamese-sbert'))
+    model = load_embedding(os.getenv('EMBEDDING_MODEL', 'keepitreal/vietnamese-sbert'))
     client = MongoClient(os.environ['MONGODB_URI'], serverSelectionTimeoutMS=10000)
     collection = client[os.environ['DB_NAME']][os.environ['DB_COLLECTION']]
     dimension = None
@@ -27,5 +27,8 @@ if __name__ == '__main__':
         collection.update_one({'sku': product['sku'], 'is_demo': True}, {'$set': product}, upsert=True)
     print(f'Seeded {len(products)} fictional products. Vector dimension: {dimension}')
     print(json.dumps({'fields': [{'type': 'vector', 'path': 'embedding', 'numDimensions': dimension, 'similarity': 'cosine'}]}, indent=2))
-    print('Create an Atlas Vector Search index named vector_index using the definition above.')
+    if os.getenv('VECTOR_SEARCH_MODE', 'atlas') == 'atlas':
+        print('Create an Atlas Vector Search index named vector_index using the definition above.')
+    else:
+        print('Local cosine search is enabled. No Atlas index is required.')
     client.close()

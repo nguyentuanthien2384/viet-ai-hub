@@ -25,7 +25,7 @@ class Reflection():
 
 
         completion = self.llm.chat.completions.create(
-            model=os.getenv("REFLECTION_MODEL", "gpt-4o-mini"),
+            model=os.getenv("REFLECTION_MODEL", "gpt-6-luna"),
             messages=[
                 {
                     "role": "user",
@@ -35,4 +35,3 @@ class Reflection():
         )
     
         return completion.choices[0].message.content
-

@@ -1,10 +1,26 @@
 import pymongo
+import os
+import re
+import numpy as np
 try:
     from IPython.display import Markdown
 except ImportError:
     Markdown = str
 import textwrap
 from embeddings import SentenceTransformerEmbedding, EmbeddingConfig
+
+def rank_matches(query, matches):
+    """Prioritize an explicit product name over similar models or capacities."""
+    def clean(text):
+        return ' '.join(re.findall(r'\w+', text.casefold()))
+    normalized = ' ' + clean(query) + ' '
+
+    def key(match):
+        title = clean(match.get('title') or '')
+        explicit = bool(title) and (' ' + title + ' ') in normalized
+        return explicit, match.get('score', 0)
+    return sorted(matches, key=key, reverse=True)
+
 
 class RAG():
     def __init__(self, 
@@ -14,7 +30,8 @@ class RAG():
             llm,
             embeddingName: str ='keepitreal/vietnamese-sbert',
         ):
-        self.client = pymongo.MongoClient(mongodbUri, serverSelectionTimeoutMS=10000)
+        self.client = pymongo.MongoClient(mongodbUri, serverSelectionTimeoutMS=5000,
+                                         maxPoolSize=16, waitQueueTimeoutMS=5000, timeoutMS=20000)
         self.db = self.client[dbName] 
         self.collection = self.db[dbCollection]
         self.embedding_model = SentenceTransformerEmbedding(
@@ -49,6 +66,27 @@ class RAG():
         if not query_embedding:
             return []
 
+        mode = os.getenv('VECTOR_SEARCH_MODE', 'atlas')
+        if mode == 'local':
+            # Exact cosine search for bounded local datasets without an Atlas search process.
+            query = np.asarray(query_embedding, dtype=float)
+            qnorm = np.linalg.norm(query)
+            matches = []
+            fields = {'_id': 0, 'title': 1, 'color_options': 1, 'current_price': 1,
+                      'product_promotion': 1, 'embedding': 1}
+            for i, doc in enumerate(self.collection.find({'embedding': {'$type': 'array'}}, fields).limit(5001)):
+                if i == 5000:
+                    raise ValueError('Use Atlas search for collections above 5000 vectors')
+                vec = np.asarray(doc.pop('embedding'), dtype=float)
+                if vec.shape != query.shape:
+                    raise ValueError('Product embedding dimensions differ from query')
+                norm = np.linalg.norm(vec) * qnorm
+                if norm > 0:
+                    doc['score'] = float(np.dot(query, vec) / norm)
+                    matches.append(doc)
+            return rank_matches(user_query, matches)[:limit]
+        if mode != 'atlas':
+            raise ValueError('Invalid VECTOR_SEARCH_MODE')
         # Define the vector search pipeline
         vector_search_stage = {
             "$vectorSearch": {
@@ -83,27 +121,25 @@ class RAG():
         # Execute the search
         results = self.collection.aggregate(pipeline)
 
-        return list(results)
+        return rank_matches(user_query, list(results))
 
     def enhance_prompt(self, query):
-        get_knowledge = self.vector_search(query, 10)
-        enhanced_prompt = ""
-        i = 0
-        for result in get_knowledge:
-            if result.get('current_price'):
-                i += 1
-                enhanced_prompt += f"\n {i}) Tên: {result.get('title')}"
-                
-                if result.get('current_price'):
-                    enhanced_prompt += f", Giá: {result.get('current_price')}"
-                else:
-                    # Mock up data
-                    # Retrieval model pricing from the internet.
-                    enhanced_prompt += f", Giá: Liên hệ để trao đổi thêm!"
-                
-                if result.get('product_promotion'):
-                    enhanced_prompt += f", Ưu đãi: {result.get('product_promotion')}"
-        return enhanced_prompt
+        lines = []
+        for product in self.vector_search(query, 10):
+            if not product.get('title'):
+                continue
+            fields = [f"Tên: {product['title']}"]
+            if product.get('current_price') is not None:
+                fields.append(f"Giá: {product['current_price']}")
+            colors = product.get('color_options')
+            if isinstance(colors, list):
+                colors = ', '.join(str(color) for color in colors if color)
+            if colors:
+                fields.append(f"Màu: {colors}")
+            if product.get('product_promotion'):
+                fields.append(f"Ưu đãi: {product['product_promotion']}")
+            lines.append(f"{len(lines) + 1}) " + ', '.join(fields))
+        return '\n'.join(lines)
 
     def generate_content(self, prompt):
         return self.llm.generate_content(prompt)
