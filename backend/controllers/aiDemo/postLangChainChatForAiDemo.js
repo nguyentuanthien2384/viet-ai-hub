@@ -1,4 +1,7 @@
-import { ApiError, handler, openaiRequest, requireText } from '../../openai-client.js';
+import { chatCompletion } from '../../providers.js';
+import { ApiError, handler, requireText } from '../../openai-client.js';
+
+import { acquireChat, resetChat, sharedStateEnabled } from '../../shared-state.js';
 
 const MAX_SESSIONS = 50;
 const MAX_HISTORY = 30;
@@ -7,14 +10,21 @@ const SYSTEM_PROMPT =
 
 const sessions = new Map();
 
-function saveSession(sessionId, history) {
-    if (sessions.has(sessionId)) {
-        sessions.delete(sessionId);
-    } else if (sessions.size >= MAX_SESSIONS) {
-        const oldestKey = sessions.keys().next().value;
-        sessions.delete(oldestKey);
+const SESSION_TTL = 30 * 60_000;
+
+function openSession(key) {
+    const now = Date.now();
+    for (const [id, session] of sessions) {
+        if (session.expires <= now) sessions.delete(id);
     }
-    sessions.set(sessionId, history.slice(-MAX_HISTORY));
+    const session = sessions.get(key) || { history: [], busy: false };
+    if (session.busy) throw new ApiError(409, 'A reply is already pending');
+    sessions.delete(key);
+    if (sessions.size >= MAX_SESSIONS) sessions.delete(sessions.keys().next().value);
+    session.expires = now + SESSION_TTL;
+    session.busy = true;
+    sessions.set(key, session);
+    return session;
 }
 
 export function clearSessionStore() {
@@ -22,10 +32,13 @@ export function clearSessionStore() {
 }
 
 export function createLangChainChatHandler(fetcher = fetch) {
-    return handler(async ({ sessionId, message, reset }) => {
+    return handler(async ({ sessionId, message, reset }, owner) => {
+        if (!owner) throw new ApiError(401, 'Authentication required');
         const id = requireText(sessionId, 64);
+        const key = `${owner}:${id}`;
         if (reset === true) {
-            sessions.delete(id);
+            if (sharedStateEnabled()) await resetChat(key);
+            else sessions.delete(key);
             return { ok: true, sessionId: id };
         }
         if (
@@ -39,32 +52,24 @@ export function createLangChainChatHandler(fetcher = fetch) {
         }
 
         const userMsg = { role: 'user', content: message.content.trim() };
-        const existingHistory = sessions.get(id) || [];
-        const messages = [
-            { role: 'system', content: SYSTEM_PROMPT },
-            ...existingHistory,
-            userMsg,
-        ];
+        const session = sharedStateEnabled() ? await acquireChat(key, SESSION_TTL) : openSession(key);
+        try {
+            const messages = [
+                { role: 'system', content: SYSTEM_PROMPT },
+                ...session.history,
+                userMsg,
+            ];
 
-        const data = await openaiRequest(
-            'chat/completions',
-            {
-                model: process.env.OPENAI_CHAT_MODEL || 'gpt-4o-mini',
-                messages,
-            },
-            { fetcher },
-        );
-
-        const reply = data.choices?.[0]?.message;
-        if (!reply || typeof reply.content !== 'string') {
-            throw new ApiError(502, 'Empty AI response');
+            const assistantMsg = await chatCompletion(messages, fetcher);
+            session.history = [...session.history, userMsg, assistantMsg].slice(-MAX_HISTORY);
+            return assistantMsg;
+        } finally {
+            // A reset can remove this session while the provider is still running.
+            // Never reinsert it when the old response arrives.
+            if (session.finish) await session.finish(session.history);
+            else session.busy = false;
         }
-
-        const assistantMsg = { role: reply.role || 'assistant', content: reply.content };
-        saveSession(id, [...existingHistory, userMsg, assistantMsg]);
-        return assistantMsg;
     });
 }
 
 export const postLangChainChatForAiDemo = createLangChainChatHandler();
-

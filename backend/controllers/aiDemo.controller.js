@@ -19,9 +19,4 @@ router.post('/lang-chain-chat', postLangChainChatForAiDemo);
 router.post('/generate-jd', generateJdForAiDemo);
 router.post('/sketch-to-image', sketchToImageForAiDemo);
 router.post('/replace-object', replaceObjectForAiDemo);
-router.post('/segment-data', (_req, res) =>
-    res.status(501).json({
-        error: 'Tính năng Segment Anything (SAM) hiện ở chế độ UI Preview vì cần máy chủ GPU chuyên biệt.',
-    }),
-);
 export default router;
