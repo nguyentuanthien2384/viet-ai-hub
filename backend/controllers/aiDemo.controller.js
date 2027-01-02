@@ -1,3 +1,4 @@
+import { validate } from '../contracts.js';
 import express from 'express';
 import { postQuestionForAiDemo } from './aiDemo/postQuestionForAiDemo.js';
 import { generateImageForAiDemo } from './aiDemo/generateImageForAiDemo.js';
@@ -10,13 +11,13 @@ import { sketchToImageForAiDemo } from './aiDemo/sketchToImageForAiDemo.js';
 import { replaceObjectForAiDemo } from './aiDemo/replaceObjectForAiDemo.js';
 
 const router = express.Router();
-router.post('/chat', postQuestionForAiDemo);
-router.post('/generate-image', generateImageForAiDemo);
-router.post('/generate-image-variation', generateImageVariationForAiDemo);
-router.post('/audio', generateAudioForAiDemo);
-router.post('/speech-to-text', postSpeechToTextForAiDemo);
-router.post('/lang-chain-chat', postLangChainChatForAiDemo);
-router.post('/generate-jd', generateJdForAiDemo);
-router.post('/sketch-to-image', sketchToImageForAiDemo);
-router.post('/replace-object', replaceObjectForAiDemo);
+router.post('/chat', validate('chat'), postQuestionForAiDemo);
+router.post('/generate-image', validate('generate-image'), generateImageForAiDemo);
+router.post('/generate-image-variation', validate('generate-image-variation'), generateImageVariationForAiDemo);
+router.post('/audio', validate('audio'), generateAudioForAiDemo);
+router.post('/speech-to-text', validate('speech-to-text'), postSpeechToTextForAiDemo);
+router.post('/lang-chain-chat', validate('lang-chain-chat'), postLangChainChatForAiDemo);
+router.post('/generate-jd', validate('generate-jd'), generateJdForAiDemo);
+router.post('/sketch-to-image', validate('sketch-to-image'), sketchToImageForAiDemo);
+router.post('/replace-object', validate('replace-object'), replaceObjectForAiDemo);
 export default router;

@@ -142,7 +142,11 @@ test('HTTP endpoints enforce contracts, enriched health status, and unknown rout
     assert.equal(rootRes.status, 200);
     assert.equal(await rootRes.text(), 'Viet AI Hub AI API is online!');
 
-    const healthRes = await fetch(`${baseUrl}/health`);
+    const publicHealth = await fetch(`${baseUrl}/health`, {headers: {'X-Hub-Service':'wrong'}});
+    assert.deepEqual(await publicHealth.json(), {status:'ok',service:'backend'});
+    assert.equal(publicHealth.headers.get('cache-control'), 'no-store');
+    assert.equal((await fetch(`${baseUrl}/metrics`)).status, 401);
+    const healthRes = await fetch(`${baseUrl}/health`, {headers: {'X-Hub-Service':process.env.HUB_SERVICE_TOKEN}});
     assert.equal(healthRes.status, 200);
     const health = await healthRes.json();
     assert.equal(health.status, 'ok');
@@ -161,7 +165,8 @@ test('HTTP endpoints enforce contracts, enriched health status, and unknown rout
     assert.equal((await postJson('/ai-demos/audio', { question: 'Xin chào' })).status, 503);
 
     assert.equal((await postJson('/ai-demos/speech-to-text', { buffer: [] })).status, 400);
-    assert.equal((await postJson('/ai-demos/speech-to-text', { buffer: { type: 'Buffer', data: [1, 2, 3] } })).status, 503);
+    assert.equal((await postJson('/ai-demos/speech-to-text', { buffer: { type: 'Buffer', data: [1, 2, 3] } })).status, 400);
+    assert.equal((await postJson('/ai-demos/chat', { messages: [{ role: 'user', content: 'hi', extra: 1 }] })).status, 400);
 
     assert.equal((await postJson('/ai-demos/lang-chain-chat', { sessionId: 's1' })).status, 400);
     assert.equal((await postJson('/ai-demos/lang-chain-chat', { sessionId: 's1', message: { role: 'user', content: 'Hi' } })).status, 503);
