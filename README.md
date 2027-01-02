@@ -12,8 +12,8 @@
 [![Bản quyền](https://img.shields.io/badge/license-proprietary-64748B?style=flat-square)](./LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-15.5-000000?style=flat-square&logo=nextdotjs&logoColor=white)](./frontend/README.md)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](./frontend/README.md)
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522-339933?style=flat-square&logo=nodedotjs&logoColor=white)](./backend/README.md)
-[![Express](https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white)](./backend/README.md)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.24.0-339933?style=flat-square&logo=nodedotjs&logoColor=white)](./backend/README.md)
+[![Express](https://img.shields.io/badge/Express-5.3-000000?style=flat-square&logo=express&logoColor=white)](./backend/README.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=flat-square&logo=python&logoColor=white)](./rag-service/README.md)
 [![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=flat-square&logo=flask&logoColor=white)](./rag-service/README.md)
 [![MongoDB](https://img.shields.io/badge/MongoDB-7.0-47A248?style=flat-square&logo=mongodb&logoColor=white)](./rag-service/README.md)
@@ -64,7 +64,7 @@ flowchart LR
 | Thành phần | Công nghệ | Cổng mặc định | Vai trò |
 | :--- | :--- | :---: | :--- |
 | **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS | `3000` | Giao diện, NextAuth, proxy xác thực, quản lý lịch sử/thư viện/hạn mức |
-| **Backend** | Node.js ≥ 22, Express 4.21 | `5001` | Chat streaming, tạo/sửa ảnh, TTS, STT, Smart HR, resilience |
+| **Backend** | Node.js ≥ 22.24.0, Express 5.3 | `5001` | Chat streaming, tạo/sửa ảnh, TTS, STT, Smart HR, resilience |
 | **RAG Service** | Python 3.11/3.12, Flask 3 | `5002` | Semantic router, RAG catalog/tài liệu, SlimSAM, dựng video |
 | **MongoDB** | MongoDB 7 / Atlas | `27017` | Dữ liệu catalog, trạng thái phiên/hạn mức, tài khoản, hội thoại, GridFS |
 | **Caddy** | Caddy 2 (Docker) | `80`, `443` | Reverse proxy, tự động HTTPS, chỉ thành phần duy nhất công khai ra ngoài |
@@ -143,7 +143,7 @@ viet-ai-hub/
 
 | Công cụ | Phiên bản | Ghi chú |
 | :--- | :--- | :--- |
-| **Node.js & npm** | `>= 22` (khuyến nghị 24) | Bắt buộc cho frontend, backend và script |
+| **Node.js & npm** | Node.js `>=22.24.0` (khuyến nghị 24) | Bắt buộc cho frontend, backend và script |
 | **Python** | `3.11` hoặc `3.12` | Tạo môi trường ảo `.venv` trong `rag-service` |
 | **MongoDB** | 7.0 hoặc Atlas | Cần cho lịch sử, thư viện, phân quyền, hạn mức và RAG đầy đủ |
 | **Tài khoản AI** | UniversalAI, Anthropic, OpenAI hoặc Gemini | Chọn theo công cụ và chính sách dữ liệu |
@@ -306,7 +306,7 @@ npm run test:e2e
 | `npm run test:integration` | Kiểm tra site đang chạy (có thể dùng `test:local`, `test:live`, `test:load`) |
 | `rag-service\.venv\Scripts\python.exe rag-service/evaluate.py` | Golden set truy xuất Việt – Anh (`--answers` kiểm tra câu trả lời/trích dẫn, có phí API) |
 
-CI tại [.github/workflows/ci.yml](./.github/workflows/ci.yml) chạy lint, typecheck, test, build, ảnh giao diện, pytest + evaluation, quét bí mật, build Docker và kiểm thử staging/rollback trên mỗi pull request, push `master` và tag `v*.*.*`.
+[CI](./.github/workflows/ci.yml) kiểm tra frontend, backend và các script trên Node.js `22.24.0`, `24` và `26`. Quy trình chạy trên mỗi pull request, lần push lên `master` và tag `v*.*.*`. Ngoài lint, kiểm tra kiểu, kiểm thử và build, CI còn so sánh ảnh giao diện, đánh giá RAG, quét bí mật và kiểm tra Docker, staging và rollback.
 
 ---
 

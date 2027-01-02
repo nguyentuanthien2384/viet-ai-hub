@@ -17,6 +17,9 @@
     "prettier:fix": "prettier --write .",
     "icon": "node scripts/icons.mjs"
   },
+  "engines": {
+    "node": ">=22.24.0"
+  },
   "dependencies": {
     "@breezystack/lamejs": "^1.2.7",
     "@fullcalendar/core": "^6.1.10",

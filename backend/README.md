@@ -2,10 +2,10 @@
 
 # ⚡ Viet AI Hub — AI API Backend
 
-**Dịch vụ REST API tốc độ cao trên nền Express & Node.js 22+ cung cấp hội thoại AI, xử lý hình ảnh, tổng hợp giọng nói (TTS) và nhận diện giọng nói (STT)**
+**REST API dùng Express 5.3 và Node.js cho hội thoại AI, xử lý hình ảnh, tổng hợp giọng nói (TTS) và nhận diện giọng nói (STT)**
 
-[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.0-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Express](https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522.24.0-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Express](https://img.shields.io/badge/Express-5.3-000000?style=flat-square&logo=express&logoColor=white)](https://expressjs.com/)
 [![ESM](https://img.shields.io/badge/Module-ES_Modules-F7DF1E?style=flat-square&logo=javascript&logoColor=black)](./package.json)
 [![OpenAI](https://img.shields.io/badge/Provider-OpenAI_HTTP_API-412991?style=flat-square&logo=openai&logoColor=white)](https://platform.openai.com/)
 
@@ -23,7 +23,7 @@
 
 ## 🧩 Kiến trúc & Vai trò
 
-`backend` kết nối giao diện với Claude, OpenAI và Gemini bằng `fetch` của **Node.js 22+**.
+`backend` kết nối giao diện với Claude, OpenAI và Gemini bằng `fetch` tích hợp trong Node.js.
 
 ```mermaid
 flowchart LR
@@ -55,7 +55,7 @@ backend/
 
 ## 🚀 Cài đặt & Khởi chạy
 
-Yêu cầu **Node.js >= 22**.
+Yêu cầu **Node.js 22.24.0 trở lên**. Kiểm tra phiên bản bằng `node --version` trước khi cài đặt.
 
 ```powershell
 Set-Location backend
