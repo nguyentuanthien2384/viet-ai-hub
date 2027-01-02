@@ -44,5 +44,5 @@
     "test:gwai:mock": "node frontend/scripts/e2e/run.mjs --mock-gwai",
     "test:integration": "node --test scripts/test-integration.mjs"
   },
-  "engines": { "node": ">=22" }
+  "engines": { "node": ">=22.24.0" }
 }

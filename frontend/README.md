@@ -88,6 +88,8 @@ Các công cụ đã tích hợp cần đăng nhập. Chạy `npm run setup:auth
 
 ## 🛠 Cài đặt & Lệnh phát triển
 
+Yêu cầu **Node.js 22.24.0 trở lên**. Kiểm tra phiên bản bằng `node --version` trước khi cài đặt.
+
 > [!NOTE]
 > Thư mục `frontend/` đã có sẵn tệp `.npmrc` với cấu hình `legacy-peer-deps=true` để đảm bảo tính tương thích giữa React 19 và một số thư viện UI bổ trợ. Hãy chạy `npm ci` trực tiếp bên trong thư mục `frontend/`.
 
