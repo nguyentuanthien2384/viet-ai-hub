@@ -20,4 +20,4 @@ Chạy `npm run test:secrets` trước khi push. Lệnh yêu cầu Gitleaks trê
 
 Gitleaks quét lịch sử khi push vào master, mở PR, tạo tag bản phát hành và hàng tuần. Rà soát từng ngoại lệ trong `.gitleaksignore`. Workflow audit phụ thuộc chạy riêng hằng tuần. Bảo vệ log `admin_audit` và chỉ chuyển sang hệ thống thu thập log được cấp phép. Các sự kiện này chứa định danh giả danh hóa. Thiết lập quyền đọc, thời hạn lưu và cảnh báo tại nơi triển khai.
 
-Dùng HTTPS. Chỉ công khai reverse proxy. Chặn đường truy cập trực tiếp đến Express, RAG và MongoDB. Tắt fallback nếu chính sách dữ liệu chưa cho phép chuyển nội dung sang nhà cung cấp thứ hai. Xem [vận hành](deploy/OPERATIONS.md) và [cấu hình P2](docs/P2.md).
+Dùng HTTPS. Chỉ công khai reverse proxy. Chặn đường truy cập trực tiếp đến Express, RAG và MongoDB. Tắt fallback nếu chính sách dữ liệu chưa cho phép chuyển nội dung sang nhà cung cấp thứ hai. Xem [hướng dẫn vận hành](deploy/OPERATIONS.md) và [cấu hình `CHAT_FALLBACK_PROVIDER`](backend/.env.example).

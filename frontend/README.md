@@ -13,16 +13,16 @@
 [Kiến trúc giao diện](#-kiến-trúc--định-tuyến-proxy) •
 [Các trang ứng dụng AI](#-danh-mục-trang-ứng-dụng-ai) •
 [Cài đặt & Scripts](#-cài-đặt--lệnh-phát-triển) •
-[Cấu hình](#-cấu-hình-môi-trường) •
+[Cấu hình](#cau-hinh) •
 [Tuỳ biến UI/Theme](#-tuỳ-biến-giao-diện--đa-ngôn-ngữ)
 
 </div>
 
 ---
 
-Các tính năng cần MongoDB, hạn mức, quyền admin và kiểm thử trình duyệt được mô tả trong [hướng dẫn P1](../docs/P1.md).
+Xem [cấu hình MongoDB, quyền quản trị và hạn mức](../README.md#cau-hinh) trước khi chạy [các bài kiểm thử trình duyệt](../README.md#kiem-thu).
 
-Chạy `npm test` trong thư mục frontend để kiểm thử Vitest, `npm run analyze` để build và phân tích bundle, sau đó `npm run test:visual` để kiểm tra giao diện. Xem [P2](../docs/P2.md) cho cấu hình trang demo, CSP, client OpenAPI và ngân sách.
+Chạy `npm test` trong thư mục frontend để kiểm thử Vitest, `npm run analyze` để build và phân tích bundle, sau đó `npm run test:visual` để kiểm tra giao diện. Xem [kiểu TypeScript sinh từ OpenAPI](src/types/ai-demos/api.generated.d.ts) và [cấu hình ngân sách](.env.example).
 
 ## 🧭 Kiến trúc & Định tuyến Proxy
 
@@ -120,6 +120,8 @@ npm run dev
 | `npm run icon` | Sinh tự động các component TypeScript từ thư mục `SvgIcons/`. |
 
 ---
+
+<a id="cau-hinh"></a>
 
 ## ⚙️ Cấu hình môi trường
 

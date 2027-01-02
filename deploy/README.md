@@ -2,7 +2,7 @@
 
 Gói này dùng Docker Compose trên một máy chủ Linux x86-64. Caddy nhận HTTPS, Next.js xử lý đăng nhập và chuyển tiếp yêu cầu, Express phục vụ các công cụ AI, Waitress chạy Flask và MongoDB lưu danh mục, phiên cùng hạn mức. FFmpeg chạy bằng CPU. SlimSAM và bộ tạo vector mặc định chạy bằng CPU và có thể dùng CUDA. Chỉ Caddy công bố cổng ra ngoài. Tất cả lệnh dưới đây chạy từ thư mục gốc của dự án.
 
-Xem [P2](../docs/P2.md) để dùng bản GPU tùy chọn, chuẩn bị staging riêng, chạy migration MongoDB và chuyển phiên bản bằng tag SemVer.
+Xem [các lệnh triển khai](../README.md#trien-khai) để dùng GPU, chạy migration MongoDB hoặc chuyển phiên bản theo tag SemVer. Các lệnh kiểm tra staging và rollback nằm trong [danh sách kiểm thử](../README.md#kiem-thu).
 
 Xem [kết quả đo tải và phạm vi kiểm tra](./LOAD-REPORT.md) để chọn thông số khởi đầu và lên kế hoạch thử trên VPS.
 
@@ -31,7 +31,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml config --quiet
 
 Giữ bản sao mã hóa của `deploy/.env` ở nơi khác. Không dán nội dung tệp hoặc kết quả `docker compose config` đầy đủ vào báo lỗi. Biến môi trường trong shell có thể ghi đè giá trị trong tệp. Các tài khoản được quyền quản trị Docker có thể đọc cấu hình container.
 
-Dùng hàm sau trong mỗi phiên Bash để chọn đúng cấu hình. Những lệnh bên dưới giả định đang ở thư mục gốc. Nếu dùng GPU NVIDIA, đặt `RAG_DEVICE=cuda` trong `deploy/.env` và thêm `-f deploy/compose.gpu.yaml` ngay sau `-f deploy/compose.yaml` trong hàm. Xem [kiểm thử và phát hành GPU](../docs/P2.md#kiểm-thử-cuda) trước khi chuyển phiên bản.
+Dùng hàm sau trong mỗi phiên Bash để chọn đúng cấu hình. Những lệnh bên dưới giả định đang ở thư mục gốc. Nếu dùng GPU NVIDIA, đặt `RAG_DEVICE=cuda` trong `deploy/.env` và thêm `-f deploy/compose.gpu.yaml` ngay sau `-f deploy/compose.yaml` trong hàm. Xem [cách chạy lại kiểm thử GPU](./reports/2027-01-01-p2.md#gpu-và-cách-chạy-lại) trước khi chuyển phiên bản.
 
 ```bash
 hub_compose() {

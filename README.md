@@ -1,8 +1,6 @@
 <div align="center">
-  <img src="./docs/assets/banner.svg" alt="Viet AI Hub — Nền tảng AI đa năng cho tiếng Việt" width="100%" />
-</div>
 
-<div align="center">
+# Viet AI Hub
 
 **Một nền tảng, nhiều công cụ AI:** Hội thoại streaming · RAG tiếng Việt có trích dẫn · Studio hình ảnh · Giọng nói · Video
 
@@ -76,7 +74,6 @@ viet-ai-hub/
 ├── rag-service/    # Flask RAG, embeddings, knowledge bases, SlimSAM, storyboard, pytest
 ├── scripts/        # Setup an toàn, DPAPI vault, preflight, release, quét bí mật, test runners
 ├── deploy/         # Docker Compose, Caddy, backup/restore, migration, staging, báo cáo
-├── docs/           # Hướng dẫn P1/P2, tài liệu QA/tải, tài nguyên README
 ├── .github/        # CI, quét bí mật, kiểm tra dependency, Dependabot
 └── package.json    # Script điều phối monorepo
 ```
@@ -208,16 +205,13 @@ Chọn cách phù hợp; các lệnh dưới đây chạy từ thư mục gốc:
 
 - Kiểm tra nhanh: `npm run check:gwai` hoặc `npm run check:claude`. Các lệnh `setup:*`, `check:*`, `test:live` và provider thật **có thể phát sinh phí API**.
 - Đặt `HUB_AUTH_MONGODB_URI` trong `frontend/.env.local` để bật đầy đủ lịch sử, thư viện, đổi mật khẩu và quản trị; thiếu biến này ở chế độ demo, dữ liệu chỉ tồn tại tạm trong tiến trình.
-- Chi tiết OAuth, khóa trực tiếp Anthropic, workspace Anthropic, video và MongoDB Atlas: xem [Cấu hình](#cau-hinh), [docs/P2.md](./docs/P2.md) và [deploy/OPERATIONS.md](./deploy/OPERATIONS.md).
+- Xem [cấu hình các dịch vụ](#cau-hinh) và [hướng dẫn thiết lập OAuth](./deploy/OPERATIONS.md#oauth).
 
-<details>
-<summary><b>🔐 Chi tiết khóa, DPAPI và video</b></summary>
+#### Chi tiết khóa, DPAPI và video
 
-- **UniversalAI Gateway:** `setup:gwai` ưu tiên biến `GWAI_API_KEY` có sẵn; nếu nhập ẩn trên Windows, khóa được mã hóa bằng DPAPI tại `%LOCALAPPDATA%\VietAIHub\gwai.dpapi` và không ghi vào `.env`. Có thể nhập khóa từ tệp Word chỉ chứa khóa bằng `npm run setup:gwai -- --from-docx "<đường-dẫn>"` hoặc thay bản lưu mã hóa bằng `npm run setup:gwai -- --prompt`. Đổi model (ví dụ `GWAI_MODEL=claude-sonnet-4-6`) ở cả `backend/.env` và `rag-service/.env`, sau đó kiểm tra lại bằng `npm run check:gwai`.
-- **Anthropic trực tiếp:** với khóa cấp cho tổ chức, đặt `ANTHROPIC_WORKSPACE_ID` cho cả hai dịch vụ. `setup:claude` gửi một yêu cầu ngắn cho mỗi model, chỉ đổi cấu hình sau khi thấy `PASS Claude Messages API` và lưu khóa DPAPI tại `%LOCALAPPDATA%\VietAIHub\anthropic.dpapi`. Biến môi trường luôn được ưu tiên nếu có cả hai; đổi model bằng `ANTHROPIC_MODEL`.
-- **Video:** `VIDEO_PROVIDER=storyboard` (mặc định của `setup:gwai`) cần `GWAI_API_KEY`, `GEMINI_KEY` cho TTS và FFmpeg từ gói `imageio-ffmpeg` (có thể trỏ `IMAGEIO_FFMPEG_EXE` tới bản có H.264/AAC). Chế độ `VIDEO_PROVIDER=gemini` dùng Gemini Omni và cần hạn mức riêng. Thử nhanh sau khi build bằng `npm run test:live -- --only=video`; đặt `HUB_LIVE_VIDEO_DIR` để lưu MP4/WebVTT mẫu.
-
-</details>
+- <a id="claude-qua-universalai-gateway"></a>**UniversalAI Gateway:** `setup:gwai` ưu tiên biến `GWAI_API_KEY` có sẵn; nếu nhập ẩn trên Windows, khóa được mã hóa bằng DPAPI tại `%LOCALAPPDATA%\VietAIHub\gwai.dpapi` và không ghi vào `.env`. Có thể nhập khóa từ tệp Word chỉ chứa khóa bằng `npm run setup:gwai -- --from-docx "<đường-dẫn>"` hoặc thay bản lưu mã hóa bằng `npm run setup:gwai -- --prompt`. Đổi model (ví dụ `GWAI_MODEL=claude-sonnet-4-6`) ở cả `backend/.env` và `rag-service/.env`, sau đó kiểm tra lại bằng `npm run check:gwai`.
+- <a id="cấu-hình-claude-từ-vault"></a>**Anthropic trực tiếp:** với khóa cấp cho tổ chức, đặt `ANTHROPIC_WORKSPACE_ID` cho cả hai dịch vụ. `setup:claude` gửi một yêu cầu ngắn cho mỗi model, chỉ đổi cấu hình sau khi thấy `PASS Claude Messages API` và lưu khóa DPAPI tại `%LOCALAPPDATA%\VietAIHub\anthropic.dpapi`. Biến môi trường luôn được ưu tiên nếu có cả hai; đổi model bằng `ANTHROPIC_MODEL`.
+- <a id="dựng-video-có-lời-bình"></a>**Video:** `VIDEO_PROVIDER=storyboard` (mặc định của `setup:gwai`) cần `GWAI_API_KEY`, `GEMINI_KEY` cho TTS và FFmpeg từ gói `imageio-ffmpeg` (có thể trỏ `IMAGEIO_FFMPEG_EXE` tới bản có H.264/AAC). Chế độ `VIDEO_PROVIDER=gemini` dùng Gemini Omni và cần hạn mức riêng. Thử nhanh sau khi build bằng `npm run test:live -- --only=video`; đặt `HUB_LIVE_VIDEO_DIR` để lưu MP4/WebVTT mẫu.
 
 ### Khởi chạy
 
@@ -267,7 +261,7 @@ Ba tệp cấu hình chính (đều nằm trong `.gitignore`):
 | **Hiệu năng RAG** | `RAG_DEVICE`, `RAG_THREADS`, `RAG_EMBEDDING_WORKERS`, `RAG_EMBEDDING_QUEUE`, `RAG_SAM_WORKERS`, `RAG_JOB_TIMEOUT_SECONDS`, `HUB_WARM_MODELS` | Hàng đợi riêng cho embedding/SlimSAM; `cuda` khi có GPU |
 | **Giám sát** | `HUB_SENTRY_DSN` | Tùy chọn; chỉ nhận HTTPS DSN của Sentry/GlitchTip |
 
-Xem đầy đủ từng biến tại [frontend/.env.example](./frontend/.env.example), [backend/.env.example](./backend/.env.example), [rag-service/.env.example](./rag-service/.env.example) và [docs/P2.md](./docs/P2.md).
+Xem danh sách biến môi trường trong [frontend/.env.example](./frontend/.env.example), [backend/.env.example](./backend/.env.example) và [rag-service/.env.example](./rag-service/.env.example).
 
 ---
 
@@ -343,8 +337,6 @@ Khuyến nghị dùng **Docker Compose + Caddy** trên VPS Linux x86-64. Chỉ C
 
 | Tài liệu | Nội dung |
 | :--- | :--- |
-| [docs/P1.md](./docs/P1.md) | Hội thoại, SSE, biểu mẫu/tệp, kho tri thức & phân quyền, studio, thư viện, sử dụng/chi phí |
-| [docs/P2.md](./docs/P2.md) | Kiểm thử, OpenAPI, provider & ngân sách, hiệu năng RAG, GPU, staging, migration, rollback |
 | [deploy/README.md](./deploy/README.md) | Triển khai VPS Linux, Docker Compose, Caddy, nạp dữ liệu, vận hành |
 | [deploy/OPERATIONS.md](./deploy/OPERATIONS.md) | Tài khoản & quyền, OAuth, giám sát, backup Restic, khôi phục, CI |
 | [deploy/LOAD-REPORT.md](./deploy/LOAD-REPORT.md) · [deploy/reports/2027-01-01-p2.md](./deploy/reports/2027-01-01-p2.md) | Báo cáo kiểm thử tải, Docker, GPU và phục hồi |

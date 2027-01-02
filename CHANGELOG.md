@@ -6,7 +6,7 @@ Phát hành ngày 02/01/2027 với tag `v1.2.0`.
 
 ### Tính năng
 
-- Lịch sử và thư viện riêng theo tài khoản, phản hồi SSE, quản lý nguồn tri thức và quyền truy cập theo nhóm. Xem [P1](docs/P1.md).
+- Lịch sử và thư viện riêng theo tài khoản, phản hồi SSE, quản lý nguồn tri thức và quyền truy cập theo nhóm. Xem [tổng quan tính năng](README.md#tinh-nang).
 - Schema Zod, OpenAPI và client TypeScript cho 9 API Express. Kiểm tra sai lệch hợp đồng trong CI.
 - Retry, circuit breaker và tùy chọn fallback hoặc cache cho hội thoại và Smart HR. Ngân sách theo tài khoản dùng phép cập nhật nguyên tử MongoDB.
 - Hàng đợi riêng cho embedding và SlimSAM, tùy chọn CUDA, cache vector, số liệu warm model.
@@ -22,4 +22,4 @@ Phát hành ngày 02/01/2027 với tag `v1.2.0`.
 - Bản production mặc định bỏ các trang demo CRM, biểu mẫu, dự án, UI, icon, tích hợp và bán hàng. Đặt `HUB_INCLUDE_TEMPLATES=1` khi build nếu cần.
 - Các trang giao diện được render theo yêu cầu để CSP dùng nonce riêng. Không cache HTML dùng chung giữa người dùng.
 - Payload thừa trường, tệp sai định dạng, mặt nạ sai kích thước và bản ghi âm trên 5 MiB bị từ chối. Kiểm tra lại client tùy chỉnh trước khi nâng cấp.
-- Xem [quy trình nâng cấp](deploy/OPERATIONS.md) và [hướng dẫn P2](docs/P2.md) trước khi triển khai.
+- Xem [quy trình nâng cấp](deploy/OPERATIONS.md) và [các bước kiểm thử trước khi phát hành](deploy/README.md#kiểm-thử-trước-khi-phát-hành).

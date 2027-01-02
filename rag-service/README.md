@@ -4,7 +4,7 @@
 
 **Dịch vụ tư vấn Việt – Anh với MongoDB cục bộ hoặc Atlas Vector Search và Claude hoặc Gemini**
 
-[Hướng dẫn P2](../docs/P2.md) mô tả hàng đợi, giới hạn worker, cache embedding, chỉ số thời gian nạp model và tùy chọn CUDA.
+Xem [cấu hình hàng đợi, worker, cache và CUDA](.env.example) và [kết quả kiểm thử GPU, thời gian nạp mô hình](../deploy/reports/2027-01-01-p2.md#gpu-và-cách-chạy-lại).
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=flat-square&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
@@ -15,7 +15,7 @@
 [← Quay lại README chính](../README.md) •
 [Kiến trúc xử lý](#-kiến-trúc-luồng-xử-lý) •
 [Cài đặt](#-cài-đặt) •
-[Cấu hình](#-cấu-hình-biến-môi-trường) •
+[Cấu hình](#cau-hinh) •
 [Dữ liệu & Vector Index](#-khởi-tạo-dữ-liệu--vector-index) •
 [Đặc tả API](#-đặc-tả-api)
 
@@ -112,6 +112,8 @@ Nếu bạn muốn mở rộng sang Vertex AI, Mistral hoặc FastEmbed thay cho
 </details>
 
 ---
+
+<a id="cau-hinh"></a>
 
 ## ⚙️ Cấu hình biến môi trường
 
@@ -230,7 +232,7 @@ Chỉ yêu cầu có khóa dịch vụ hợp lệ mới nhận được chi ti�
 
 ### 2. Truy vấn hội thoại RAG — `POST /api/search`
 
-Có thể gửi object gồm `history`, `collection` và `language` (`vi` hoặc `en`). Để trống `collection` để dùng catalog. Với kho tài liệu, dịch vụ kiểm tra quyền tra cứu theo phòng ban, dự án và quyền chia sẻ trước khi gọi mô hình. Kho chưa được phân quyền chỉ dành cho admin. Xem [hướng dẫn kho tri thức và đánh giá](../docs/P1.md).
+Có thể gửi object gồm `history`, `collection` và `language` (`vi` hoặc `en`). Để trống `collection` để dùng catalog. Với kho tài liệu, dịch vụ kiểm tra quyền tra cứu theo phòng ban, dự án và quyền chia sẻ trước khi gọi mô hình. Kho chưa được phân quyền chỉ dành cho admin. Xem [cách phân quyền kho tri thức](../deploy/OPERATIONS.md#phân-quyền-kho-tri-thức).
 
 API cũ vẫn nhận mảng lịch sử hội thoại theo định dạng `role` (`user` | `model`) và `parts` (tối đa 100 tin, mỗi phần văn bản tối đa 20.000 ký tự).
 

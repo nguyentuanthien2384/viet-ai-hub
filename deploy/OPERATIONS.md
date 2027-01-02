@@ -31,7 +31,9 @@ hub_compose up -d --wait --wait-timeout 1200
 
 Kiểm tra `/api/ready` và đăng nhập. Nếu user MongoDB đã tồn tại, xác minh mật khẩu khớp với vault. Không chạy lại script tạo toàn bộ cơ sở dữ liệu. Không hạ phiên bản frontend về phiên bản chỉ đọc tệp CLI sau khi đổi mật khẩu hoặc khóa tài khoản vì như vậy sẽ bỏ qua trạng thái trong MongoDB.
 
-Khi nâng cấp P1, mọi kho tài liệu chưa được phân quyền chỉ cho phép admin tra cứu. Vào **Trợ lý tri thức RAG → Quản lý nguồn tri thức → Phân quyền phòng ban và dự án** để cấp quyền và kiểm tra bằng tài khoản thường trước khi mở lại cho người dùng. Catalog sản phẩm vẫn được dùng chung. Xem [hướng dẫn P1](../docs/P1.md).
+### Phân quyền kho tri thức
+
+Chỉ admin có thể tra cứu các kho tài liệu chưa được phân quyền. Vào **Trợ lý tri thức RAG → Quản lý nguồn tri thức → Phân quyền phòng ban và dự án** để cấp quyền và kiểm tra bằng tài khoản thường trước khi mở lại cho người dùng. Catalog sản phẩm vẫn được dùng chung.
 
 Trong bản sao lưu, giữ đồng bộ `hub_catalog.knowledge_teams` với các nguồn tài liệu và tài khoản. Thư viện ảnh và âm thanh dùng GridFS trong `hub_auth`. Cần giữ cả `media.files`, `media.chunks` và `conversations` khi phục hồi. Theo dõi dung lượng MongoDB và kho sao lưu khi có nhiều tệp.
 

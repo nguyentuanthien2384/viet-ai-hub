@@ -10,10 +10,10 @@
 [![OpenAI](https://img.shields.io/badge/Provider-OpenAI_HTTP_API-412991?style=flat-square&logo=openai&logoColor=white)](https://platform.openai.com/)
 
 [← Quay lại README chính](../README.md) •
-[SSE, lịch sử và studio](../docs/P1.md) •
+[Hội thoại, lịch sử và studio](../README.md#tinh-nang) •
 [Kiến trúc](#-kiến-trúc--vai-trò) •
 [Cài đặt & Chạy](#-cài-đặt--khởi-chạy) •
-[Cấu hình](#-cấu-hình-biến-môi-trường) •
+[Cấu hình](#cau-hinh) •
 [Danh sách Endpoints](#-danh-sách-api-endpoints) •
 [Kiểm thử](#-kiểm-thử)
 
@@ -80,6 +80,8 @@ Khi khởi động thành công, dịch vụ lắng nghe mặc định tại `ht
 
 ---
 
+<a id="cau-hinh"></a>
+
 ## ⚙️ Cấu hình biến môi trường
 
 Chi tiết các biến trong `backend/.env`:
@@ -123,7 +125,9 @@ Chi tiết các biến trong `backend/.env`:
 
 ### 2. Tính năng AI (`/ai-demos/*`)
 
-Các POST dùng [schema Zod](contracts.js). Xem [OpenAPI](openapi.json) cho cấu trúc đầy đủ, gồm biến thể JSON, SSE và lỗi. Sau khi thay đổi schema, chạy `npm run api:generate` tại thư mục gốc. [Hướng dẫn P2](../docs/P2.md) mô tả retry, fallback và cache theo tài khoản.
+Các POST dùng [schema Zod](contracts.js). Xem [OpenAPI](openapi.json) cho cấu trúc đầy đủ, gồm biến thể JSON, SSE và lỗi. Sau khi thay đổi schema, chạy `npm run api:generate` tại thư mục gốc.
+
+Với yêu cầu tạo văn bản, xem các biến `CHAT_RETRIES`, `CHAT_FALLBACK_PROVIDER` và `CHAT_CACHE_SECONDS` trong [cấu hình mẫu](.env.example).
 
 Chạy `npm run setup:auth` từ thư mục gốc. Next.js xác minh phiên và gửi định danh người dùng cùng khóa dịch vụ qua mạng nội bộ. Express kiểm tra cả hai trước khi đọc JSON và giới hạn số yêu cầu mỗi phút bằng `AI_REQUESTS_PER_MINUTE` (mặc định 30).
 
