@@ -1,6 +1,8 @@
 <div align="center">
+  <img src="https://raw.githubusercontent.com/nguyentuanthien2384/viet-ai-hub/fa94a8a0bf8e01e1806ee41f121239fee3a79df8/docs/assets/banner.svg" alt="Viet AI Hub — Nền tảng AI đa năng cho tiếng Việt" width="100%" />
+</div>
 
-# Viet AI Hub
+<div align="center">
 
 **Một nền tảng, nhiều công cụ AI:** Hội thoại streaming · RAG tiếng Việt có trích dẫn · Studio hình ảnh · Giọng nói · Video
 
