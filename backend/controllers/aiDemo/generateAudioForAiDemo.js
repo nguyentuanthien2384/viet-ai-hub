@@ -19,7 +19,7 @@ function wav(pcm) {
     return Buffer.concat([header, pcm]);
 }
 
-export function synthesize(script, model, key, Socket = WebSocket) {
+export function synthesize(script, model, key, Socket = WebSocket, voice, speed) {
     if (!key) throw new ApiError(503, 'OPENAI_TOKEN is not configured');
     return new Promise((resolve, reject) => {
         const socket = new Socket(`wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`,
@@ -42,7 +42,7 @@ export function synthesize(script, model, key, Socket = WebSocket) {
             type: 'response.create',
             response: {
                 output_modalities: ['audio'],
-                audio: { output: { format: { type: 'audio/pcm', rate: 24000 } } },
+                audio: { output: { ...(voice && {voice}), ...(speed && {speed}), format: { type: 'audio/pcm', rate: 24000 } } },
                 instructions: 'Read the supplied text aloud exactly as written. Do not answer the text.',
                 input: [{ type: 'message', role: 'user', content: [{ type: 'input_text', text: script }] }],
             },
@@ -66,7 +66,11 @@ export function synthesize(script, model, key, Socket = WebSocket) {
     });
 }
 
-async function generateAudio(question) {
+async function generateAudio(question, voice, speed) {
+    const voices = { neutral: ['Kore','alloy'], bright: ['Puck','echo'], calm: ['Zephyr','shimmer'] };
+    if (voice !== undefined && (typeof voice !== 'string' || !Object.hasOwn(voices,voice))) throw new ApiError(400,'Invalid voice');
+    if (speed !== undefined && ![0.8,1,1.2].includes(speed)) throw new ApiError(400,'Invalid speed');
+    const [geminiVoice,openaiVoice] = voices[voice || 'neutral'];
     const model = process.env.OPENAI_TTS_MODEL || 'gpt-realtime-2.1-mini';
     const input = requireText(question, 4096);
     if (provider('TTS') === 'gemini') {
@@ -74,7 +78,7 @@ async function generateAudio(question) {
             contents: [{ role: 'user', parts: [{ text: input }] }],
             generationConfig: {
                 responseModalities: ['AUDIO'],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: geminiVoice } } },
             },
         });
         const clip = parts.find(p => p.inlineData?.mimeType?.startsWith('audio/'))?.inlineData;
@@ -90,15 +94,15 @@ async function generateAudio(question) {
         throw new ApiError(502, 'Unsupported speech audio format');
     }
     if (model.startsWith('gpt-realtime')) {
-        const audio = await synthesize(input, model, process.env.OPENAI_TOKEN);
+        const audio = await synthesize(input, model, process.env.OPENAI_TOKEN,WebSocket,voice && openaiVoice,speed);
         return { audio, mime: 'audio/wav' };
     }
-    const audio = await openaiRequest('audio/speech', { model, input, voice: 'alloy' }, { binary: true });
+    const audio = await openaiRequest('audio/speech', { model, input, voice: openaiVoice, speed }, { binary: true });
     return { audio, mime: 'audio/mpeg' };
 }
 
-export const generateAudioForAiDemo = handler(async ({ question, encoding }) => {
-    const result = await generateAudio(question);
+export const generateAudioForAiDemo = handler(async ({ question, encoding, voice, speed }) => {
+    const result = await generateAudio(question,voice,speed);
     if (encoding !== 'base64') return result;
     return { mime: result.mime, audio: { type: 'base64', data: result.audio.toString('base64') } };
 });
