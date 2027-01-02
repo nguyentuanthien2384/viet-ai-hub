@@ -1,15 +1,3 @@
-import axios from 'axios';
-import { AI_DEMOS_URI, HOST } from '@/constant';
+import { endpoint } from './client';
 
-export function sketchToImageApiCall(data: {
-	signal?: AbortSignal;
-	dataToPost: Record<string, unknown>;
-}) {
-	const { dataToPost } = data;
-	return axios({
-		signal: data.signal,
-		method: 'post',
-		url: `${HOST}${AI_DEMOS_URI}/sketch-to-image`,
-		data: dataToPost,
-	});
-}
+export const sketchToImageApiCall = endpoint('sketch-to-image');

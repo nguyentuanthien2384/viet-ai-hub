@@ -18,6 +18,11 @@ const DefaultHeaderRightCommon = () => {
 	return (
 		<>
 			{data?.user && (
+				<Link className='text-sm font-medium' href={en ? '/en/account' : '/account'}>
+					{en ? 'Account' : 'Tài khoản'}
+				</Link>
+			)}
+			{data?.user && (
 				<Button
 					size='sm'
 					icon='HeroArrowRightOnRectangle'

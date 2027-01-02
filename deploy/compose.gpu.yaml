@@ -1,0 +1,17 @@
+services:
+  rag-service:
+    image: viet-hub-rag:${HUB_RELEASE:-local}-gpu
+    build:
+      context: ../rag-service
+      args:
+        RAG_RUNTIME: gpu
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cu118}
+    environment:
+      RAG_DEVICE: cuda
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

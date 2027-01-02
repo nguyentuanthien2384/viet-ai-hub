@@ -1,6 +1,6 @@
 interface IChat {
 	content: string;
-	role: string;
+	role: 'user' | 'assistant' | 'system';
 }
 
 interface ChatPart {

@@ -10,6 +10,7 @@
 [![OpenAI](https://img.shields.io/badge/Provider-OpenAI_HTTP_API-412991?style=flat-square&logo=openai&logoColor=white)](https://platform.openai.com/)
 
 [← Quay lại README chính](../README.md) •
+[SSE, lịch sử và studio](../docs/P1.md) •
 [Kiến trúc](#-kiến-trúc--vai-trò) •
 [Cài đặt & Chạy](#-cài-đặt--khởi-chạy) •
 [Cấu hình](#-cấu-hình-biến-môi-trường) •
@@ -118,9 +119,11 @@ Chi tiết các biến trong `backend/.env`:
 | Phương thức | Đường dẫn | Phản hồi mẫu | Mô tả |
 | :---: | :--- | :--- | :--- |
 | `GET` | `/` | `200 OK` (Text) | Kiểm tra nhanh trạng thái trực tuyến của API. |
-| `GET` | `/health` | `{"status":"ok","service":"backend","configured":true}` | Báo cáo cấu hình, nhà cung cấp theo chức năng và tên biến còn thiếu. |
+| `GET` | `/health` | `{"status":"ok","service":"backend"}` | Chỉ trả chi tiết khi có khóa dịch vụ hợp lệ. |
 
 ### 2. Tính năng AI (`/ai-demos/*`)
+
+Các POST dùng [schema Zod](contracts.js). Xem [OpenAPI](openapi.json) cho cấu trúc đầy đủ, gồm biến thể JSON, SSE và lỗi. Sau khi thay đổi schema, chạy `npm run api:generate` tại thư mục gốc. [Hướng dẫn P2](../docs/P2.md) mô tả retry, fallback và cache theo tài khoản.
 
 Chạy `npm run setup:auth` từ thư mục gốc. Next.js xác minh phiên và gửi định danh người dùng cùng khóa dịch vụ qua mạng nội bộ. Express kiểm tra cả hai trước khi đọc JSON và giới hạn số yêu cầu mỗi phút bằng `AI_REQUESTS_PER_MINUTE` (mặc định 30).
 
@@ -136,7 +139,7 @@ Chạy `npm run setup:auth` từ thư mục gốc. Next.js xác minh phiên và 
 | `POST` | `/ai-demos/replace-object` | `{base64Original, base64Masked, prompt}` | `{b64_json,image}` |
 | `POST` | `/ai-demos/sketch-to-image` | `{base64,prompt}` | `{b64_json,image}` |
 
-Phân vùng và tạo video do Flask xử lý qua `/api/rag/segment-data` và `/api/rag/video`. Xem [cấu hình thật](../docs/LIVE.md).
+Phân vùng và tạo video do Flask xử lý qua `/api/rag/segment-data` và `/api/rag/video`. Xem [cấu hình thật](../rag-service/README.md).
 
 ---
 

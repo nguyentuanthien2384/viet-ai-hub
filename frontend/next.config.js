@@ -2,7 +2,17 @@ const unprefixed = '/:path((?!(?:vi|en|api|_next|static)(?:/|$))[^.]+)';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+	pageExtensions: [
+		...(process.env.NODE_ENV === 'development' || process.env.HUB_INCLUDE_TEMPLATES === '1'
+			? ['demo.tsx']
+			: []),
+		'tsx', 'ts', 'jsx', 'js',
+	],
 	poweredByHeader: false,
+	// Account files are runtime data mounted separately from the release artifact.
+	outputFileTracingExcludes: {
+		'/*': ['**/.viet-ai-hub/**', '**/user-*.json', '**/.env*'],
+	},
 	async headers() {
 		return [
 			{
@@ -78,4 +88,6 @@ const nextConfig = {
 	},
 };
 
-module.exports = nextConfig;
+module.exports = process.env.ANALYZE === '1' || process.env.npm_lifecycle_event === 'analyze'
+	? require('@next/bundle-analyzer')({ enabled: true, openAnalyzer: false })(nextConfig)
+	: nextConfig;

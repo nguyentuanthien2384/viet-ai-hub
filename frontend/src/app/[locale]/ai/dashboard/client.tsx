@@ -23,6 +23,8 @@ import {
 } from '@/config/aiCatalog.config';
 import useServiceHealth, { moduleHealth } from '@/hooks/useServiceHealth';
 
+import Usage from './Usage';
+
 const AiDashboardClient = () => {
 	const router = useRouter();
 	const { data: session } = useSession();
@@ -59,20 +61,18 @@ const AiDashboardClient = () => {
 		},
 	});
 
-	const renderServiceBadge = (
-		name: string,
-		state: { online: boolean; configured: boolean; missing: string[] },
-	) => {
+	const renderServiceBadge = (name: string, state: { online: boolean; configured?: boolean }) => {
 		let color: 'emerald' | 'amber' | 'red' | 'zinc' = 'zinc';
 		let text = isEn ? 'Checking...' : 'Đang kiểm tra';
 		if (!loading) {
 			if (!state.online) {
 				color = 'red';
 				text = isEn ? 'Offline' : 'Mất kết nối';
+			} else if (state.configured === undefined) {
+				text = isEn ? 'Online' : 'Trực tuyến';
 			} else if (!state.configured) {
 				color = 'amber';
-				const missingKeys = state.missing.join(', ') || 'API Key';
-				text = isEn ? `Missing ${missingKeys}` : `Thiếu ${missingKeys}`;
+				text = isEn ? 'Needs setup' : 'Cần cấu hình';
 			} else {
 				color = 'emerald';
 				text = isEn ? 'Configured' : 'Đã cấu hình';
@@ -91,6 +91,7 @@ const AiDashboardClient = () => {
 	return (
 		<PageWrapper>
 			<Container className='flex shrink-0 grow basis-auto flex-col space-y-8 py-6'>
+				{session?.user && <Usage en={isEn} />}
 				{/* Hero & Quick Prompt */}
 				<div className='rounded-2xl border border-zinc-200/80 bg-gradient-to-br from-blue-50/80 via-white to-violet-50/80 p-6 text-center shadow-sm dark:border-zinc-800 dark:from-zinc-900 dark:via-zinc-950 dark:to-zinc-900 md:p-10'>
 					<div className='mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/50 dark:text-blue-300'>
@@ -229,6 +230,8 @@ const AiDashboardClient = () => {
 											} else if (!state?.online) {
 												badgeColor = 'red';
 												badgeLabel = 'Offline';
+											} else if (state.configured === undefined) {
+												badgeLabel = isEn ? 'Online' : 'Trực tuyến';
 											} else if (!state.configured) {
 												badgeColor = 'amber';
 												badgeLabel = isEn ? 'Needs setup' : 'Cần cấu hình';

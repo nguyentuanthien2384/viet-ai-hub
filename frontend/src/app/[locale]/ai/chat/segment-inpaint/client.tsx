@@ -10,6 +10,8 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/form/Input';
 import { replaceObjectApiCall } from '@/apiCalls/ai-demos/replaceObjectApiCall';
 import useAiRequest from '@/hooks/useAiRequest';
+import SaveImage from '../../_common/SaveImage';
+import { imageMime } from '../../_common/serverMedia';
 import AiPageHeader from '../../_common/AiPageHeader.common';
 import AiErrorAlert from '../../_common/AiErrorAlert.common';
 
@@ -168,17 +170,20 @@ const SegmentClient = () => {
 					</>
 				)}
 				{result && (
-					<a download='edit.png' href={`data:image/png;base64,${result}`}>
+					<a
+						download={`edit.${imageMime(result).split('/')[1]}`}
+						href={`data:${imageMime(result)};base64,${result}`}>
 						<Image
 							alt={en ? 'Download result' : 'Tải ảnh kết quả'}
 							unoptimized
 							width={960}
 							height={960}
 							className='h-auto w-full'
-							src={`data:image/png;base64,${result}`}
+							src={`data:${imageMime(result)};base64,${result}`}
 						/>
 					</a>
 				)}
+				{result && !pending && <SaveImage image={result} prompt={prompt} en={en} />}
 			</Container>
 		</PageWrapper>
 	);

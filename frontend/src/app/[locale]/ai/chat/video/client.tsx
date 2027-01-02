@@ -11,14 +11,20 @@ import useServiceHealth from '@/hooks/useServiceHealth';
 import AiPageHeader from '../../_common/AiPageHeader.common';
 import AiErrorAlert from '../../_common/AiErrorAlert.common';
 
+import Scenes, { Scene, musicPcm } from './Scenes';
+import { download } from '../../_common/export';
+
 const VideoClient = () => {
 	const en = useTranslation().i18n.language === 'en';
 	const [prompt, setPrompt] = useState('');
 	const [video, setVideo] = useState('');
 	const [narration, setNarration] = useState('');
 	const [captions, setCaptions] = useState('');
+	const [scenes, setScenes] = useState<Scene[]>([]);
+	const [music, setMusic] = useState<File>();
+	const [subtitles, setSubtitles] = useState('');
 	const { rag, loading } = useServiceHealth();
-	const storyboard = rag.video_provider === 'storyboard';
+	const storyboard = rag.features?.narration === true;
 	const { run, cancel, error, pending } = useAiRequest();
 	useEffect(
 		() => () => {
@@ -33,21 +39,29 @@ const VideoClient = () => {
 		setVideo('');
 		setNarration('');
 		setCaptions('');
+		setSubtitles('');
+		setScenes([]);
+		setMusic(undefined);
 	};
-	const generate = () => {
+	const generate = (index?: number) => {
 		if (!prompt.trim() || pending) return;
-		setVideo('');
-		setNarration('');
-		setCaptions('');
 		run(
 			async (signal) => {
 				const result = await axios.post<{
 					video: string;
 					narration?: string;
 					captions?: string;
+					scenes?: Scene[];
 				}>(
 					'/api/rag/video',
-					{ prompt: prompt.trim(), language: en ? 'en' : 'vi' },
+					{
+						prompt: prompt.trim(),
+						language: en ? 'en' : 'vi',
+						...(index !== undefined && {
+							scenes: scenes.map((s, i) => ({ ...s, redraw: i === index })),
+							music: music ? await musicPcm(music) : undefined,
+						}),
+					},
 					{ signal },
 				);
 				const bytes = Uint8Array.from(atob(result.data.video), (char) =>
@@ -57,9 +71,23 @@ const VideoClient = () => {
 					blob: new Blob([bytes], { type: 'video/mp4' }),
 					script: result.data.narration || '',
 					vtt: result.data.captions,
+					updated: result.data.scenes,
 				};
 			},
-			({ blob, script, vtt }) => {
+			({ blob, script, vtt, updated }) => {
+				setScenes(updated || []);
+				if (index === undefined) setMusic(undefined);
+				setSubtitles(
+					(vtt || '')
+						.replace(/^WEBVTT\s*/, '')
+						.trim()
+						.split(/\n\n/)
+						.map(
+							(cue, i) =>
+								`${String(i + 1)}\n${cue.replace(/(\d\d:\d\d:\d\d)\./g, '$1,')}`,
+						)
+						.join('\n\n'),
+				);
 				setVideo(URL.createObjectURL(blob));
 				setNarration(script);
 				if (vtt) setCaptions(URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })));
@@ -107,12 +135,30 @@ const VideoClient = () => {
 					{pending ? (
 						<Button onClick={cancel}>{en ? 'Stop waiting' : 'Dừng chờ'}</Button>
 					) : (
-						<Button variant='solid' onClick={generate} isDisable={!prompt.trim()}>
+						<Button
+							variant='solid'
+							onClick={() => generate()}
+							isDisable={!prompt.trim()}>
 							{en ? 'Generate video' : 'Tạo video'}
 						</Button>
 					)}
 					{pending && <p role='status'>{en ? 'Generating video…' : 'Đang tạo video…'}</p>}
 					{error && <AiErrorAlert message={error} />}
+					{scenes.length > 0 && (
+						<Scenes
+							scenes={scenes}
+							set={setScenes}
+							music={setMusic}
+							busy={pending}
+							en={en}
+							render={generate}
+						/>
+					)}
+					{captions && (
+						<Button onClick={() => download('viet-ai.srt', subtitles)}>
+							{en ? 'Download SRT' : 'Tải SRT'}
+						</Button>
+					)}
 					{video && (
 						<>
 							<video
@@ -139,6 +185,7 @@ const VideoClient = () => {
 							)}
 							<a
 								download='viet-ai.mp4'
+								data-testid='mp4'
 								className='text-blue-600 underline'
 								href={video}>
 								{en ? 'Download MP4' : 'Tải MP4'}

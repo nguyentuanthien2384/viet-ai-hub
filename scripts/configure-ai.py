@@ -52,6 +52,12 @@ def main():
     if args.local_mongo:
         if args.atlas:
             parser.error('Choose local MongoDB or Atlas')
+        # Never replace a configured identity database with an empty demo database.
+        ui = ROOT / 'frontend' / '.env.local'
+        source = ui if ui.exists() else ui.with_name('.env.example')
+        if not re.search(r'(?m)^\s*(?:export\s+)?HUB_AUTH_MONGODB_URI\s*=[ \t]*\S',
+                         source.read_text(encoding='utf-8-sig')):
+            update(ui, {'HUB_AUTH_MONGODB_URI': LOCAL + '/viet_ai_hub_auth'})
         update(API, {'HUB_STATE_MONGODB_URI': STATE})
         update(RAG, {'HUB_STATE_MONGODB_URI': STATE, 'MONGODB_URI': LOCAL,
                      'DB_NAME': 'viet_ai_hub_demo', 'DB_COLLECTION': 'products',

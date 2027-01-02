@@ -4,3 +4,4 @@ build/
 src/components/icon/duotone
 src/components/icon/svg-icons
 SvgIcons
+src/types/ai-demos/api.generated.d.ts

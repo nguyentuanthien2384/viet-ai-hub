@@ -1,17 +1,9 @@
-import axios from 'axios';
-import { AI_DEMOS_URI, HOST } from '@/constant';
+import { endpoint, Input } from './client';
 
+const audio = endpoint('audio');
 export function generateAudioApiCall(data: {
+	dataToPost: Omit<Input<'audio'>, 'encoding'>;
 	signal?: AbortSignal;
-	dataToPost: {
-		question: string;
-	};
 }) {
-	const { dataToPost } = data;
-	return axios({
-		signal: data.signal,
-		method: 'post',
-		url: `${HOST}${AI_DEMOS_URI}/audio`,
-		data: { ...dataToPost, encoding: 'base64' },
-	});
+	return audio({ ...data, dataToPost: { ...data.dataToPost, encoding: 'base64' } });
 }

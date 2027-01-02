@@ -21,7 +21,7 @@ async function sam(page, mode) {
 	await page.goto('/ai/chat/segment-inpaint');
 	if (process.env.E2E_GATEWAY_MOCK === '1')
 		await page
-			.getByText(/SlimSAM · UniversalAI • (Đã cấu hình|Configured)/)
+			.getByText(/^RAG • (Đã cấu hình|Configured)$/)
 			.first()
 			.waitFor();
 	await page

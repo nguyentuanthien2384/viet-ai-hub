@@ -1,16 +1,21 @@
+import axios from 'axios';
+import type { Input, Output } from './client';
 import { generateAudioApiCall } from './generateAudioApiCall';
 import { generateImageApiCall } from './generateImageApiCall';
 import { generateImageVariationApiCall } from './generateImageVariationApiCall';
-import { postRAGQuestionsApiCall } from './postRAGQuestionsApiCall';
-import { postQuestionsApiCall } from './postQuestionsApiCall';
-import { postSmartHrApiCall } from './postSmartHrApiCall';
+import { complete, Progress } from './stream';
 
 export type Tool = 'chat-bot' | 'rag-chat-bot' | 'code' | 'smart-hr' | 'photo' | 'text-to-speech';
 export interface Answer {
 	content?: string;
 	image?: string;
 	audio?: Blob;
-	jobs?: IJd[];
+	jobs?: Output<'generate-jd'>['generated_sequences'];
+	citations?: string[];
+	unanswered?: boolean;
+	collection?: string;
+	filename?: string;
+	images?: string[];
 }
 
 export async function requestAnswer(
@@ -19,24 +24,41 @@ export async function requestAnswer(
 	history: IChat[],
 	en: boolean,
 	signal: AbortSignal,
-	source?: string,
+	update: (progress: Progress) => void,
+	options: {
+		source?: string;
+		collection?: string;
+		voice?: Input<'audio'>['voice'];
+		speed?: Input<'audio'>['speed'];
+		size?: Input<'generate-image'>['size'];
+		count?: number;
+		seed?: number;
+		action?: Input<'generate-image-variation'>['action'];
+	} = {},
 ): Promise<Answer> {
-	const messages = [...history, { role: 'user', content: question }].slice(-97);
+	const { source, collection, voice, speed, size, count, seed, action } = options;
+	const messages: IChat[] = [...history, { role: 'user' as const, content: question }].slice(-97);
 	switch (tool) {
 		case 'photo': {
 			const res = source
-				? await generateImageVariationApiCall({ dataToPost: { base64: source }, signal })
-				: await generateImageApiCall({ dataToPost: { prompt: question }, signal });
-			const { b64_json: image } = res.data as { b64_json: string };
+				? await generateImageVariationApiCall({
+						dataToPost: { base64: source, action },
+						signal,
+					})
+				: await generateImageApiCall({
+						dataToPost: { prompt: question, size, count, seed },
+						signal,
+					});
+			const { b64_json: image } = res.data;
 			if (!image) throw Error('Empty image');
-			return { image };
+			return { image, images: res.data.images };
 		}
 		case 'text-to-speech': {
-			const res = await generateAudioApiCall({ dataToPost: { question }, signal });
-			const { audio, mime } = res.data as {
-				audio: { data: string | number[] };
-				mime?: string;
-			};
+			const res = await generateAudioApiCall({
+				dataToPost: { question, voice, speed },
+				signal,
+			});
+			const { audio, mime } = res.data;
 			if (!audio?.data?.length) throw Error('Empty audio');
 			const bytes =
 				typeof audio.data === 'string'
@@ -49,11 +71,12 @@ export async function requestAnswer(
 			};
 		}
 		case 'smart-hr': {
-			const res = await postSmartHrApiCall({
-				dataToPost: { title: question, lang: en ? 'en' : 'vi' },
+			const { generated_sequences: jobs } = await complete(
+				'generate-jd',
+				{ title: question, lang: en ? 'en' : 'vi' },
 				signal,
-			});
-			const { generated_sequences: jobs } = res.data as { generated_sequences: IJd[] };
+				update,
+			);
 			if (!jobs?.length) throw Error('Empty job description');
 			return { jobs };
 		}
@@ -62,10 +85,14 @@ export async function requestAnswer(
 				role: role === 'assistant' ? 'model' : 'user',
 				parts: [{ text: content }],
 			}));
-			const res = await postRAGQuestionsApiCall({ dataToPost, signal });
-			const content = (res.data as GoogleChat).parts?.[0]?.text;
+			const { data } = await axios.post<GoogleChat & Answer>(
+				'/api/rag/search',
+				{ history: dataToPost, collection, language: en ? 'en' : 'vi' },
+				{ signal },
+			);
+			const content = data.parts?.[0]?.text;
 			if (!content) throw Error('Empty response');
-			return { content };
+			return { content, citations: data.citations, unanswered: data.unanswered, collection };
 		}
 		default: {
 			if (tool === 'code')
@@ -75,8 +102,13 @@ export async function requestAnswer(
 						? 'You are a senior engineer. Give concise answers with fenced code blocks.'
 						: 'Bạn là kỹ sư phần mềm. Trả lời ngắn gọn bằng tiếng Việt, dùng khối mã Markdown kèm tên ngôn ngữ.',
 				});
-			const res = await postQuestionsApiCall({ dataToPost: { messages }, signal });
-			const { content } = res.data as IChat;
+			const { content } = await complete(
+				'chat',
+				{ messages },
+				signal,
+				update,
+				tool === 'code',
+			);
 			if (!content) throw Error('Empty response');
 			return { content };
 		}

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import Subheader, { SubheaderLeft, SubheaderRight } from '@/components/layouts/Subheader/Subheader';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
+import axios from 'axios';
 import Icon from '@/components/icon/Icon';
 import { getAiModuleById, getLocalizedModule } from '@/config/aiCatalog.config';
 import useServiceHealth, { moduleHealth } from '@/hooks/useServiceHealth';
@@ -19,6 +20,19 @@ interface IAiPageHeaderProps {
 const AiPageHeader: FC<IAiPageHeaderProps> = ({ moduleId, onReset, resetLabel }) => {
 	const { i18n } = useTranslation();
 	const isEn = i18n.language === 'en';
+	const [warning, warn] = React.useState(false);
+	React.useEffect(() => {
+		const show = () => warn(true);
+		const handler = axios.interceptors.response.use((response) => {
+			if (response.headers['x-quota-warning']) show();
+			return response;
+		});
+		window.addEventListener('hub-quota', show);
+		return () => {
+			axios.interceptors.response.eject(handler);
+			window.removeEventListener('hub-quota', show);
+		};
+	}, []);
 	const mod = getAiModuleById(moduleId);
 	const { backend, rag, loading } = useServiceHealth();
 
@@ -27,25 +41,7 @@ const AiPageHeader: FC<IAiPageHeaderProps> = ({ moduleId, onReset, resetLabel })
 	const modText = getLocalizedModule(mod, i18n.language);
 	const serviceState =
 		mod.service === 'preview' ? null : moduleHealth(mod.id, { backend, rag }[mod.service]);
-	const names: Record<string, string> = {
-		video: rag.video_provider === 'storyboard' ? 'Claude · GPT Image · Gemini TTS' : 'Gemini',
-		'segment-inpaint': 'SlimSAM',
-	};
-	if (backend.providers?.image) {
-		const imageLabel = backend.providers.image === 'gwai' ? 'UniversalAI' : 'OpenAI';
-		if (['photo', 'sketch-to-image', 'replace-object'].includes(moduleId))
-			names[moduleId] = imageLabel;
-		names['segment-inpaint'] = `SlimSAM · ${imageLabel}`;
-	}
-	const textProvider = mod.service === 'rag' ? rag.provider : backend.providers?.chat;
-	const isText = ['chat-bot', 'code', 'lang-chain-chat', 'smart-hr', 'rag-chat-bot'].includes(
-		moduleId,
-	);
-	const labels: Record<string, string> = { gwai: 'Claude · UniversalAI', anthropic: 'Claude' };
-	const serviceLabel =
-		names[moduleId] ||
-		(isText && labels[textProvider ?? '']) ||
-		{ backend: 'AI Backend', rag: 'RAG', preview: 'Preview' }[mod.service];
+	const serviceLabel = { backend: 'AI Backend', rag: 'RAG', preview: 'Preview' }[mod.service];
 
 	let badgeColor: 'emerald' | 'amber' | 'red' | 'zinc' = 'zinc';
 	let statusText = isEn ? 'UI Preview' : 'Giao diện mẫu';
@@ -57,6 +53,8 @@ const AiPageHeader: FC<IAiPageHeaderProps> = ({ moduleId, onReset, resetLabel })
 		} else if (!serviceState?.online) {
 			badgeColor = 'red';
 			statusText = isEn ? 'Offline' : 'Mất kết nối';
+		} else if (serviceState.configured === undefined) {
+			statusText = isEn ? 'Online' : 'Trực tuyến';
 		} else if (!serviceState.configured) {
 			badgeColor = 'amber';
 			statusText = isEn ? 'Needs setup' : 'Cần cấu hình';
@@ -78,6 +76,13 @@ const AiPageHeader: FC<IAiPageHeaderProps> = ({ moduleId, onReset, resetLabel })
 							<h1 className='break-words text-base font-semibold text-zinc-900 dark:text-zinc-100'>
 								{modText.title}
 							</h1>
+							{warning && (
+								<span role='status' className='text-xs text-amber-600'>
+									{isEn
+										? 'At least 80% of quota used'
+										: 'Đã dùng ít nhất 80% hạn mức'}
+								</span>
+							)}
 							<Badge variant='outline' color={badgeColor} className='text-xs'>
 								{serviceLabel} • {statusText}
 							</Badge>

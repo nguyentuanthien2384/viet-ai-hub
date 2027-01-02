@@ -20,6 +20,14 @@ browse(async (p) => {
 	let pass = 0;
 	const btn = (name) => p.getByRole('button', { name, exact: true }).first();
 	const input = () => p.locator('main input:not([type=range]):visible').first();
+	const submit = async (endpoint) => {
+		// A library request may still be restoring the thread when the form appears.
+		await input()
+			.locator('xpath=ancestor::form[1]')
+			.locator('button[type=submit]:enabled')
+			.waitFor();
+		await act(endpoint, () => input().press('Enter'));
+	};
 	const act = async (endpoint, fn) => {
 		const suffix =
 			endpoint === 'search' ? '/api/rag/search' : '/api/backend/ai-demos/' + endpoint;
@@ -102,7 +110,7 @@ browse(async (p) => {
 	}
 	await p.goto('/');
 	await p
-		.getByText(mock ? 'Đã cấu hình' : 'Thiếu OPENAI_TOKEN', { exact: true })
+		.getByText(mock ? 'Đã cấu hình' : 'Cần cấu hình', { exact: true })
 		.first()
 		.waitFor();
 	await check('quick-prompt', async () => {
@@ -119,7 +127,7 @@ browse(async (p) => {
 			await p.locator('main h1').first().waitFor();
 			if (process.env.E2E_GATEWAY_MOCK === '1' && i < 5) {
 				await p
-					.getByText(/Claude · UniversalAI • (Đã cấu hình|Configured)/)
+					.getByText(/^(AI Backend|RAG) • (Đã cấu hình|Configured)/)
 					.first()
 					.waitFor();
 			}
@@ -128,7 +136,7 @@ browse(async (p) => {
 				['photo', 'sketch-to-image', 'replace-object'].includes(id)
 			)
 				await p
-					.getByText(/^UniversalAI • (Đã cấu hình|Configured)/)
+					.getByText(/^AI Backend • (Đã cấu hình|Configured)/)
 					.first()
 					.waitFor();
 			await p.waitForTimeout(170);
@@ -168,13 +176,13 @@ browse(async (p) => {
 							? 'Kỹ sư QA'
 							: 'QA demo',
 				);
-				await act(endpoint, () => input().press('Enter'));
+				await submit(endpoint);
 			}
 			if (mock && id === 'photo')
 				await act('generate-image-variation', () => btn('Tạo biến thể').click());
 			if (mock && id === 'rag-chat-bot') {
 				await input().fill('Xin chào');
-				await act('search', () => input().press('Enter'));
+				await submit('search');
 			}
 		});
 	}

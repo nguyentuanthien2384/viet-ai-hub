@@ -56,6 +56,40 @@ globalThis.fetch = async (url, opts) => {
 		case 'chat/completions': {
 			let content = 'QA chat response';
 			const messages = payload.messages;
+			if (process.env.P1_FIXTURES === '1' && payload.stream) {
+				const jd = messages[0].content.includes('---JD_SPLIT---');
+				const code = messages[0].content.includes('Markdown');
+				const first = jd ? '# JD one' : code ? 'const ' : 'Xin chào ';
+				const history = messages[0].content.includes('từng phiên');
+				const last = history
+					? 'turns ' + messages.length
+					: jd
+						? '\n---JD_SPLIT---\n# JD two'
+						: code
+							? 'n = 42;'
+							: 'P1';
+				const frame = (value) => 'data: ' + JSON.stringify(value) + '\n\n';
+				const enc = new TextEncoder();
+				const body = new ReadableStream({
+					async start(controller) {
+						controller.enqueue(
+							enc.encode(frame({ choices: [{ delta: { content: first } }] })),
+						);
+						await delay(messages.at(-1).content === 'Câu hỏi P1' ? 900 : 350);
+						controller.enqueue(
+							enc.encode(
+								frame({
+									choices: [{ delta: { content: last }, finish_reason: 'stop' }],
+								}) +
+									frame({ usage: { prompt_tokens: 10, completion_tokens: 4 } }) +
+									'data: [DONE]\n\n',
+							),
+						);
+						controller.close();
+					},
+				});
+				return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } });
+			}
 			if (messages[0].content.includes('---JD_SPLIT---'))
 				content = '# QA test A\n---JD_SPLIT---\n# QA test B';
 			if (messages[0].content.includes('từng phiên'))
@@ -81,9 +115,15 @@ globalThis.fetch = async (url, opts) => {
 				if (payload.mask) assert.equal(payload.mask.type, 'image/png');
 			}
 			assert.ok(payload.prompt);
-			return Response.json({ data: [{ b64_json: png }] });
+			return Response.json({
+				data: Array.from({ length: payload.n || 1 }, () => ({ b64_json: png })),
+			});
 		case 'audio/transcriptions':
 			assert.ok(multipart && payload.file.size > 50);
+			if (payload.response_format === 'diarized_json')
+				return Response.json({
+					segments: [{ start: 0, end: 1, speaker: 'A', text: 'QA speech' }],
+				});
 			return Response.json({ text: 'QA transcript' });
 		case 'audio/speech':
 			assert.ok(payload.input);

@@ -1,0 +1,13 @@
+[Unit]
+Description=Viet AI Hub encrypted MongoDB and account backup
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/viet-ai-hub
+EnvironmentFile=/etc/viet-hub/backup.env
+ExecStart=/usr/bin/node deploy/recovery.mjs backup
+UMask=0077
+PrivateTmp=true
+TimeoutStartSec=2h

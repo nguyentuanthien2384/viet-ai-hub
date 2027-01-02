@@ -14,6 +14,22 @@ spec.loader.exec_module(setup)
 
 
 class ConfigureTests(unittest.TestCase):
+    def test_local_setup_keeps_existing_auth_database(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'frontend').mkdir()
+            ui = root / 'frontend' / '.env.local'
+            api, rag = root / 'api', root / 'rag'
+            for path in (api, rag, ui):
+                path.write_text('HUB_AUTH_MONGODB_URI=\n', encoding='utf-8')
+            with patch.multiple(setup, API=api, RAG=rag, ROOT=root), \
+                    patch.object(sys, 'argv', ['configure-ai.py', '--local-mongo']):
+                setup.main()
+                self.assertTrue(dotenv_values(ui)['HUB_AUTH_MONGODB_URI'].endswith('/viet_ai_hub_auth'))
+                ui.write_text('HUB_AUTH_MONGODB_URI=mongodb://localhost/existing\n', encoding='utf-8')
+                setup.main()
+                self.assertEqual(dotenv_values(ui)['HUB_AUTH_MONGODB_URI'], 'mongodb://localhost/existing')
+
     def test_hidden_input_is_mapped_to_both_services(self):
         with tempfile.TemporaryDirectory() as folder:
             api = Path(folder) / 'api'

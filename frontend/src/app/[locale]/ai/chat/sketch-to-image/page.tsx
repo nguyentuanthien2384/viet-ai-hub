@@ -1,8 +1,6 @@
-import React from 'react';
-import ChatPhotoClient from '@/app/[locale]/ai/chat/sketch-to-image/client';
+'use client';
 
-const ChatPage = () => {
-	return <ChatPhotoClient />;
-};
+import dynamic from 'next/dynamic';
 
-export default ChatPage;
+const Editor = dynamic(() => import('./client'), { ssr: false });
+export default Editor;

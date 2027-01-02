@@ -74,6 +74,8 @@ async function login(env, name) {
 function cases(image) {
 	const data = Buffer.alloc(16004, 1);
 	data.write('RIFF');
+	data.writeUInt32LE(data.length - 8, 4);
+	data.write('WAVEfmt ', 8);
 	const audio = { buffer: { type: 'base64', data: data.toString('base64') } };
 	return [
 		['chat', 'chat', { questions: [user] }, (d) => d.content === 'QA chat response'],

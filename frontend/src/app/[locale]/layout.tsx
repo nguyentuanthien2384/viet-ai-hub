@@ -17,7 +17,6 @@ import TranslationsProvider from '@/components/TranslationsProvider';
 import { Poppins } from 'next/font/google';
 import Providers from '@/app/[locale]/_providers';
 import CrispChat from '@/components/Crisp';
-import i18nConfig from '../../../i18nConfig';
 
 const poppins = Poppins({
 	display: 'swap',
@@ -36,9 +35,8 @@ export const viewport: Viewport = {
 	themeColor: '#18181b',
 };
 
-export function generateStaticParams() {
-	return i18nConfig.locales.map((locale) => ({ locale }));
-}
+// Next.js reads the request CSP during rendering to nonce its bootstrap scripts.
+export const dynamic = 'force-dynamic';
 
 const RootLayout = async ({
 	children,

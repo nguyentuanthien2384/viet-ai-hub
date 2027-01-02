@@ -1,17 +1,3 @@
-import axios from 'axios';
-import { AI_DEMOS_URI, HOST } from '@/constant';
+import { endpoint } from './client';
 
-export function postQuestionsApiCall(data: {
-	signal?: AbortSignal;
-	dataToPost: {
-		messages: IChat[];
-	};
-}) {
-	const { dataToPost } = data;
-	return axios({
-		signal: data.signal,
-		method: 'post',
-		url: `${HOST}${AI_DEMOS_URI}/chat`,
-		data: { questions: dataToPost.messages },
-	});
-}
+export const postQuestionsApiCall = endpoint('chat');

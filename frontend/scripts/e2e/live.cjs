@@ -79,7 +79,7 @@ async function start() {
 		};
 		let missing;
 		for (const service of ['backend', 'rag']) {
-			const res = await api.get(baseURL + '/api/' + service + '/health');
+			const res = await api.get(baseURL + '/api/' + service + '/health?details=1');
 			if (!res.ok())
 				throw Object.assign(Error('Health check unavailable'), { status: res.status() });
 			const health = await res.json();

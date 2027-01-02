@@ -38,6 +38,18 @@ export default function useAiRequest() {
 					? e.response?.data?.code
 					: undefined;
 				const providerErrors: Record<string, string> = {
+					CIRCUIT_OPEN: en
+						? 'AI is temporarily unavailable. Try again shortly.'
+						: 'Dịch vụ AI tạm ngưng. Vui lòng thử lại sau.',
+					PROVIDER_TIMEOUT: en
+						? 'AI response timed out.'
+						: 'Đã hết thời gian chờ phản hồi AI.',
+					KNOWLEDGE_DENIED: en
+						? 'You no longer have access to this knowledge base. Choose another one.'
+						: 'Bạn không có quyền truy cập bộ tri thức này. Hãy chọn bộ khác.',
+					PERIOD_LIMIT: en
+						? 'Request quota or monthly budget reached.'
+						: 'Đã đạt hạn mức yêu cầu hoặc ngân sách tháng.',
 					SERVICE_BUSY: en
 						? 'The server is at capacity. Please try again shortly.'
 						: 'Máy chủ đang xử lý nhiều yêu cầu. Vui lòng thử lại sau ít giây.',

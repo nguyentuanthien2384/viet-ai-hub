@@ -20,6 +20,11 @@ browse(async (p) => {
 	await p.waitForURL(baseURL + '/ai/chat/chat-bot');
 	await button('Cuộc trò chuyện mới').waitFor();
 	console.log('PASS login and return');
+	await p.goto('/account');
+	await p.getByText('Bảo mật tài khoản', { exact: true }).first().waitFor();
+	await p.getByText('credentials:' + name, { exact: false }).first().waitFor();
+	assert.equal(await p.getByText('Quản lý người dùng').count(), 0);
+	console.log('PASS local account page and role');
 	await p.goto('/en/ai/chat/chat-bot');
 	await button('New conversation').waitFor();
 	await p.getByPlaceholder('Ask a question...').waitFor();

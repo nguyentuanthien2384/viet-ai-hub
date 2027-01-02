@@ -57,7 +57,25 @@ import base64
 
 # Keep routine E2E independent of model downloads and paid API calls.
 serve.media.generate_video = lambda prompt, key: base64.b64encode(Path(__file__).with_name('fixture.mp4').read_bytes()).decode()
-serve.media.segment = lambda image, point: 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='
+def segment(image, point):
+    from io import BytesIO
+    from PIL import Image
+    buf = BytesIO()
+    Image.new('RGBA', image.size, (0, 0, 0, 0)).save(buf, 'PNG')
+    return base64.b64encode(buf.getvalue()).decode()
+
+
+serve.media.segment = segment
+if os.getenv('P1_FIXTURES') == '1':
+    import numpy as np
+    os.environ['MONGODB_URI'] = 'mongodb://127.0.0.1:27017'
+    os.environ['DB_NAME'] = os.environ['P1_STATE']
+    Products.db = serve.catalog_probe()[os.environ['DB_NAME']]
+    Products.embedding_model = SimpleNamespace(encode=lambda parts: np.ones((len(parts), 2)))
+    Products.get_embedding = lambda self, query: [1, 1]
+else:
+    serve.knowledge.manage = lambda *args: {'groups': []}
+    serve.catalog_probe = lambda: {os.environ['DB_NAME']: None}
 serve._services = (Router(), lambda h: h[-1]['parts'][0]['text'], Products(), Chat())
 # The Windows virtual environment launcher may run Python as a child process.
 threading.Thread(target=lambda: (sys.stdin.read(), os._exit(0)), daemon=True).start()

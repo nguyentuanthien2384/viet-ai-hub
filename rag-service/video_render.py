@@ -89,6 +89,12 @@ def render(folder: Path, edges, timeout):
         f'[3:a]adelay={round(LEAD*1000)}:all=1,apad=pad_dur=1,loudnorm=I=-16:TP=-1.5:LRA=9,'
         f'atrim=duration={total/FPS}[voice]',
     ]
+    if (folder / 'music.pcm').exists():
+        inputs += ['-stream_loop', '-1', '-f', 's16le', '-ar', str(RATE), '-ac', '1',
+                   '-i', str(folder / 'music.pcm')]
+        filters[-1] = filters[-1].replace('[voice]', '[speech]')
+        filters += [f'[4:a]volume=0.12,atrim=duration={total/FPS},afade=t=out:st={total/FPS-1}:d=1[music]',
+                    '[speech][music]amix=inputs=2:duration=first:normalize=0[voice]']
     output = folder / 'film.mp4'
     run_ffmpeg(executable(), [
         '-filter_complex_threads', '2', *inputs, '-filter_complex', ';'.join(filters),

@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseEnv } from 'node:util';
 import { spawnSync } from 'node:child_process';
+import { oauthPolicy } from '../frontend/src/server/oauth.mjs';
 
 function settings(file) {
   const raw = existsSync(file) ? parseEnv(readFileSync(file, 'utf8').replace(/^\uFEFF/, '')) : {};
@@ -38,7 +39,12 @@ export function configurationIssues(ui, api, rag, users) {
         origin.origin !== ui.NEXTAUTH_URL.replace(/\/$/, '')) errors.add('NEXTAUTH_URL (public HTTPS origin)');
     if ([api, rag].some((c) => c.CORS_ORIGIN !== origin.origin)) errors.add('CORS_ORIGIN (match NEXTAUTH_URL)');
   } catch { errors.add('NEXTAUTH_URL'); }
-  if (!users && !(ui.GITHUB_ID && ui.GITHUB_SECRET) && !(ui.GOOGLE_CLIENT_ID && ui.GOOGLE_CLIENT_SECRET))
+  const oauth = (ui.GITHUB_ID && ui.GITHUB_SECRET) || (ui.GOOGLE_CLIENT_ID && ui.GOOGLE_CLIENT_SECRET);
+  if (Boolean(ui.GITHUB_ID) !== Boolean(ui.GITHUB_SECRET)) errors.add('GITHUB_ID / GITHUB_SECRET');
+  if (Boolean(ui.GOOGLE_CLIENT_ID) !== Boolean(ui.GOOGLE_CLIENT_SECRET)) errors.add('GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET');
+  if (oauth && !oauthPolicy(ui).valid) errors.add('OAUTH_ALLOWED_EMAILS or OAUTH_ALLOWED_DOMAINS');
+  required(ui, 'HUB_AUTH_MONGODB_URI');
+  if (!users && !oauth)
     errors.add('HUB_USERS_DIR (create a user) or configured OAuth');
   if (Object.keys(ui).some((key) => key.startsWith('NEXT_PUBLIC_') &&
       /API_KEY|SECRET|TOKEN|MONGODB_URI|PASSWORD/.test(key) && ui[key])) errors.add('private value in NEXT_PUBLIC_*');
@@ -48,6 +54,32 @@ export function configurationIssues(ui, api, rag, users) {
   if (rag.DB_NAME === 'viet_ai_hub_demo' || rag.DB_NAME?.startsWith('viet_ai_load_'))
     errors.add('DB_NAME (replace test data)');
   const keys = { gwai: 'GWAI_API_KEY', anthropic: 'ANTHROPIC_API_KEY', gemini: 'GEMINI_KEY', openai: 'OPENAI_TOKEN' };
+  if (api.CHAT_FALLBACK_PROVIDER) {
+    if (!Object.hasOwn(keys, api.CHAT_FALLBACK_PROVIDER)) errors.add('CHAT_FALLBACK_PROVIDER');
+    else required(api, keys[api.CHAT_FALLBACK_PROVIDER]);
+  }
+  const budget = Number(ui.HUB_MONTHLY_BUDGET_USD || 0);
+  if (budget < 0 || !Number.isSafeInteger(Math.floor(budget * 1e6)) || (budget > 0 && budget < 1e-6))
+    errors.add('HUB_MONTHLY_BUDGET_USD');
+  if (budget > 0) {
+    try {
+      const caps = JSON.parse(ui.HUB_REQUEST_CAPS_USD || '{}');
+      if (typeof caps !== 'object' || Array.isArray(caps) || !Object.keys(caps).length ||
+          Object.values(caps).some(cap => typeof cap !== 'number' || cap <= 0 || !Number.isSafeInteger(Math.ceil(cap * 1e6))))
+        errors.add('HUB_REQUEST_CAPS_USD');
+    } catch { errors.add('HUB_REQUEST_CAPS_USD'); }
+  }
+  if (!['auto','cpu','cuda'].includes(rag.RAG_DEVICE || 'cpu')) errors.add('RAG_DEVICE');
+  for (const [config, key, min, max] of [
+    [api, 'CHAT_RETRIES', 0, 3], [api, 'CHAT_TIMEOUT_MS', 100, 110000],
+    [api, 'CHAT_CACHE_SECONDS', 0, 3600], [api, 'CHAT_BREAKER_FAILURES', 1, 1000],
+    [api, 'CHAT_BREAKER_MS', 100, 600000], [rag, 'RAG_JOB_TIMEOUT_SECONDS', 1, 300],
+    [rag, 'RAG_EMBEDDING_WORKERS', 1, 16], [rag, 'RAG_EMBEDDING_QUEUE', 0, 64],
+    [rag, 'RAG_SAM_WORKERS', 1, 16], [rag, 'RAG_SAM_QUEUE', 0, 64], [rag, 'RAG_EMBEDDING_CACHE', 0, 8192],
+  ]) {
+    if (config[key] != null && (!/^\d+$/.test(config[key]) || +config[key] < min || +config[key] > max))
+      errors.add(key);
+  }
   for (const [which, allowed] of Object.entries({
     CHAT: ['gwai','anthropic','gemini','openai'], IMAGE: ['gwai','openai'],
     TTS: ['gemini','openai'], STT: ['gemini','openai'],

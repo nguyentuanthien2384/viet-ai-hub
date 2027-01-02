@@ -32,7 +32,7 @@ class StoryboardTests(TestCase):
     def test_requirements_and_auth_checked_before_billing(self):
         with patch('storyboard.httpx.post') as bill, patch('video_render.executable', return_value=None):
             os.environ['GWAI_API_KEY'] = ''
-            self.assertEqual(self.client.get('/health').json['video_missing'], ['GWAI_API_KEY', 'FFMPEG'])
+            self.assertEqual(self.client.get('/health', headers=self.headers).json['video_missing'], ['GWAI_API_KEY', 'FFMPEG'])
             self.assertEqual(self.client.post('/api/video', json={'prompt': 'hi'}).status_code, 401)
             self.assertEqual(self.post(language='bad').status_code, 400)
             self.assertEqual(self.post().status_code, 503)
@@ -122,3 +122,19 @@ class StoryboardTests(TestCase):
         self.assertEqual(mp4[4:8], b'ftyp')
         self.assertIn(b'avc1', mp4)
         self.assertIn(b'mp4a', mp4)
+        scenes = result.json['scenes']
+        scenes[0].update(redraw=True, subtitle='New caption', duration=1.5)
+        scenes[2].update(line='Last scene', speak=True, voice='Puck')
+        with patch('storyboard.httpx.post', side_effect=fake), patch('storyboard.narrate', return_value=pcm[:48000]) as speech:
+            edited = self.post(scenes=scenes, music=base64.b64encode(pcm[:48000]).decode())
+        speech.assert_called_once_with(['Last scene'], 80, 'Puck')
+        self.assertEqual(len(calls), 6)
+        self.assertEqual(edited.status_code, 200)
+        self.assertIn('New caption', edited.json['captions'])
+        self.assertEqual(edited.json['scenes'][1]['frame'], scenes[1]['frame'])
+        self.assertIn(b'mp4a', base64.b64decode(edited.json['video']))
+
+    def test_invalid_edits_are_rejected_before_billing(self):
+        with patch('storyboard.httpx.post') as bill:
+            self.assertEqual(self.post(scenes=[{}] * 3).status_code, 400)
+            bill.assert_not_called()

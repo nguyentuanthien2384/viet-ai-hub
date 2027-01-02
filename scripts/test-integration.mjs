@@ -47,18 +47,9 @@ for (const service of ['backend', 'rag']) {
   test(`Next.js proxies the ${service} health check`, async () => {
     const response = await request(`/api/${service}/health`, 200);
     const health = await response.json();
-    assert.equal(health.service, service);
-    assert.equal(health.status, 'ok');
-    assert.ok(Array.isArray(health.missing));
-    assert.equal(health.configured, health.missing.length === 0);
-    if (service === 'backend') {
-      for (const name of Object.keys(invalidRequests)) {
-        assert.ok(health.capabilities.includes(name), `Missing capability ${name}`);
-      }
-    } else {
-      assert.equal(typeof health.initialized, 'boolean');
-    }
-    if (!health.configured) console.warn(`${service} missing: ${health.missing.join(', ')}`);
+    assert.deepEqual(health,{status:'ok',service});
+    assert.match(response.headers.get('x-request-id'), /^[a-f0-9-]{36}$/);
+    assert.match(response.headers.get('cache-control'), /no-store/);
   });
 }
 

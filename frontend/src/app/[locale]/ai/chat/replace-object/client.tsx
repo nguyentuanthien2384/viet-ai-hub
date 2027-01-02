@@ -13,6 +13,8 @@ import { replaceObjectApiCall } from '@/apiCalls/ai-demos/replaceObjectApiCall';
 import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
 import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
 import Image from 'next/image';
+import SaveImage from '../../_common/SaveImage';
+import { imageMime } from '../../_common/serverMedia';
 
 const ReplaceObjectClient = () => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -250,8 +252,8 @@ const ReplaceObjectClient = () => {
 										icon='HeroArrowDownTray'
 										onClick={() => {
 											const link = document.createElement('a');
-											link.href = `data:image/png;base64,${generatedImage}`;
-											link.download = 'viet-ai-hub-edited.png';
+											link.href = `data:${imageMime(generatedImage)};base64,${generatedImage}`;
+											link.download = `viet-ai-hub-edited.${imageMime(generatedImage).split('/')[1]}`;
 											link.click();
 										}}>
 										{en ? 'Download' : 'Tải xuống'}
@@ -270,7 +272,7 @@ const ReplaceObjectClient = () => {
 							)}
 							{!pending && generatedImage && (
 								<Image
-									src={`data:image/png;base64,${generatedImage}`}
+									src={`data:${imageMime(generatedImage)};base64,${generatedImage}`}
 									alt={en ? 'Edited image' : 'Kết quả thay thế vật thể'}
 									width={512}
 									height={512}
@@ -285,6 +287,9 @@ const ReplaceObjectClient = () => {
 								</p>
 							)}
 						</CardBody>
+						{!pending && generatedImage && (
+							<SaveImage image={generatedImage} prompt={prompt} en={en} />
+						)}
 					</Card>
 				</div>
 

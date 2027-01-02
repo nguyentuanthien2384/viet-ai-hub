@@ -51,7 +51,7 @@ const LoginPage = () => {
 			<form
 				onSubmit={login}
 				className='flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-zinc-200 bg-white p-7 shadow-sm dark:border-zinc-700 dark:bg-zinc-900'>
-				<Link href={home} className='font-semibold text-blue-600'>
+				<Link href={home} className='font-semibold text-blue-700 dark:text-blue-300'>
 					Viet AI Hub
 				</Link>
 				<h1 className='text-2xl font-bold'>{en ? 'Sign in' : 'Đăng nhập'}</h1>
@@ -76,7 +76,7 @@ const LoginPage = () => {
 							: 'Không thể đăng nhập. Kiểm tra thông tin tài khoản hoặc thử lại sau.'}
 					</p>
 				)}
-				<Button type='submit' variant='solid' isLoading={busy}>
+				<Button type='submit' variant='solid' colorIntensity='700' isLoading={busy}>
 					{en ? 'Sign in' : 'Đăng nhập'}
 				</Button>
 				{providers.map((id) => (
@@ -87,7 +87,7 @@ const LoginPage = () => {
 						{id === 'google' ? 'Google' : 'GitHub'}
 					</Button>
 				))}
-				<p className='text-sm text-zinc-500'>
+				<p className='text-sm text-zinc-600 dark:text-zinc-300'>
 					{en
 						? 'Contact your workspace administrator for an account.'
 						: 'Liên hệ quản trị viên để được cấp tài khoản.'}

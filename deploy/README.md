@@ -1,8 +1,12 @@
 # Viet AI Hub trên VPS Linux
 
-Gói này dùng Docker Compose trên một máy chủ Linux x86-64. Caddy nhận HTTPS, Next.js xử lý đăng nhập và chuyển tiếp yêu cầu, Express phục vụ các công cụ AI, Waitress chạy Flask và MongoDB lưu danh mục, phiên cùng hạn mức. FFmpeg, SlimSAM và bộ tạo vector chạy bằng CPU. Chỉ Caddy công bố cổng ra ngoài. Tất cả lệnh dưới đây chạy từ thư mục gốc của dự án.
+Gói này dùng Docker Compose trên một máy chủ Linux x86-64. Caddy nhận HTTPS, Next.js xử lý đăng nhập và chuyển tiếp yêu cầu, Express phục vụ các công cụ AI, Waitress chạy Flask và MongoDB lưu danh mục, phiên cùng hạn mức. FFmpeg chạy bằng CPU. SlimSAM và bộ tạo vector mặc định chạy bằng CPU và có thể dùng CUDA. Chỉ Caddy công bố cổng ra ngoài. Tất cả lệnh dưới đây chạy từ thư mục gốc của dự án.
+
+Xem [P2](../docs/P2.md) để dùng bản GPU tùy chọn, chuẩn bị staging riêng, chạy migration MongoDB và chuyển phiên bản bằng tag SemVer.
 
 Xem [kết quả đo tải và phạm vi kiểm tra](./LOAD-REPORT.md) để chọn thông số khởi đầu và lên kế hoạch thử trên VPS.
+
+**Nếu đang nâng cấp**, hãy đọc [hướng dẫn chuyển đổi MongoDB, quyền admin và phiên đăng nhập](./OPERATIONS.md) trước khi thay container. Compose cần thêm `MONGO_AUTH_PASSWORD` cho dữ liệu xác thực riêng.
 
 ## Chuẩn bị máy chủ
 
@@ -27,7 +31,7 @@ docker compose --env-file deploy/.env -f deploy/compose.yaml config --quiet
 
 Giữ bản sao mã hóa của `deploy/.env` ở nơi khác. Không dán nội dung tệp hoặc kết quả `docker compose config` đầy đủ vào báo lỗi. Biến môi trường trong shell có thể ghi đè giá trị trong tệp. Các tài khoản được quyền quản trị Docker có thể đọc cấu hình container.
 
-Dùng hàm sau trong mỗi phiên Bash để chọn đúng cấu hình. Những lệnh bên dưới giả định đang ở thư mục gốc.
+Dùng hàm sau trong mỗi phiên Bash để chọn đúng cấu hình. Những lệnh bên dưới giả định đang ở thư mục gốc. Nếu dùng GPU NVIDIA, đặt `RAG_DEVICE=cuda` trong `deploy/.env` và thêm `-f deploy/compose.gpu.yaml` ngay sau `-f deploy/compose.yaml` trong hàm. Xem [kiểm thử và phát hành GPU](../docs/P2.md#kiểm-thử-cuda) trước khi chuyển phiên bản.
 
 ```bash
 hub_compose() {
@@ -43,7 +47,7 @@ hub_compose run --rm -T -e HUB_NEW_PASSWORD account quantri
 unset HUB_NEW_PASSWORD
 ```
 
-Tài khoản `quantri` chỉ là tên ví dụ để đăng nhập. Lệnh tạo mới sẽ từ chối ghi đè tài khoản đã có. Dịch vụ `account` không có kết nối mạng. Volume tài khoản được gắn chỉ đọc vào Next.js.
+Tài khoản `quantri` chỉ là tên ví dụ để đăng nhập. Muốn cấp quyền quản trị cho tài khoản này, đặt `HUB_ADMIN_USERS=quantri` trong `deploy/.env` trước khi khởi động frontend. Lệnh tạo mới sẽ từ chối ghi đè tài khoản đã có. Dịch vụ `account` không có kết nối mạng. Volume tài khoản được gắn chỉ đọc vào Next.js.
 
 ## Nạp sản phẩm và khởi động
 
@@ -82,21 +86,7 @@ HTTP 200 cùng `{"ready":true}` xác nhận dịch vụ có cấu hình, truy c�
 
 ### Sao lưu
 
-Chọn thời điểm bảo trì, dừng ghi để có bản sao nhất quán. Ví dụ sau sao lưu danh mục, trạng thái và tài khoản. Cất thêm bản mã hóa của cấu hình tại nơi riêng. Kiểm tra phục hồi trên một máy tách biệt trước khi dựa vào bản sao lưu. Xem [hướng dẫn sao lưu bằng công cụ MongoDB](https://www.mongodb.com/docs/manual/tutorial/backup-and-restore-tools/).
-
-```bash
-umask 077
-backup_dir="/srv/private/hub-$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$backup_dir"
-hub_compose stop proxy frontend backend rag-service
-for database in hub_catalog hub_state; do
-  hub_compose exec -T mongo sh -c 'mongodump --quiet --username "$MONGO_INITDB_ROOT_USERNAME" --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin --db "$1" --gzip --archive' sh "$database" > "$backup_dir/$database.gz" || break
-done
-hub_compose run --rm -T --no-deps --entrypoint tar frontend -czf - -C /accounts . > "$backup_dir/accounts.tar.gz"
-hub_compose up -d --wait --wait-timeout 1200
-```
-
-Trên môi trường khôi phục, khởi tạo MongoDB trống bằng chính Compose, dùng `mongorestore --archive --gzip` với từng tệp và giải nén bản tài khoản vào volume `accounts` thông qua dịch vụ `account`. Đối chiếu số sản phẩm, kiểm tra đăng nhập và chạy lại `/api/ready`. Sao lưu ngoài VPS, giới hạn quyền đọc và kiểm tra định kỳ.
+Làm theo [quy trình sao lưu ngoài VPS và khôi phục](./OPERATIONS.md). Cần sao lưu cả `hub_catalog`, `hub_state`, `hub_auth` và volume tài khoản. Chỉ khôi phục tệp CLI sẽ làm mất các thay đổi mật khẩu và trạng thái khóa.
 
 ## Kiểm thử trước khi phát hành
 

@@ -57,7 +57,7 @@ if (action === 'setup' || action === 'check') {
   process.exit(run('python', ['scripts/configure-ai.py', target === 'gwai' ? '--gwai' : '--claude']));
 }
 const active = new Set([configured('backend', 'CHAT_PROVIDER'), configured('backend', 'IMAGE_PROVIDER'),
-  configured('rag-service', 'RAG_PROVIDER')]);
+  configured('backend', 'CHAT_FALLBACK_PROVIDER'), configured('rag-service', 'RAG_PROVIDER')]);
 if (configured('rag-service', 'VIDEO_PROVIDER') === 'storyboard') active.add('gwai');
 for (const provider of Object.keys(keyNames)) {
   if (!active.has(provider)) delete process.env[keyNames[provider]];

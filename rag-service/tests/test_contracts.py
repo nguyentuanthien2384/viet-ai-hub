@@ -57,7 +57,10 @@ class SemanticRouterAndServerTest(unittest.TestCase):
             self.assertEqual(root.get_json()['service'], 'rag')
 
             for path in ('/health', '/api/health'):
-                resp = client.get(path)
+                public = client.get(path, headers={'X-Hub-Service': 'wrong'})
+                self.assertEqual(public.json, {'status':'ok', 'service':'rag'})
+                self.assertEqual(public.headers['Cache-Control'], 'no-store')
+                resp = client.get(path, headers=headers)
                 self.assertEqual(resp.status_code, 200)
                 body = resp.get_json()
                 self.assertEqual(body['status'], 'ok')
@@ -80,6 +83,8 @@ class SemanticRouterAndServerTest(unittest.TestCase):
             self.assertEqual(client.post('/api/search', headers=headers, json=[]).status_code, 400)
             response = client.post('/api/search', headers=headers, json=[])
             self.assertEqual(response.status_code, 429)
+            self.assertEqual(client.get('/metrics').status_code, 401)
+            self.assertGreaterEqual(client.get('/metrics', headers=headers).json['/api/search']['quota'], 1)
             self.assertGreater(int(response.headers['Retry-After']), 0)
             headers['X-Hub-User'] = 'd'*64
             self.assertEqual(client.post('/api/search', headers=headers, json=[]).status_code, 400)

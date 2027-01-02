@@ -20,6 +20,10 @@
 
 ---
 
+Các tính năng cần MongoDB, hạn mức, quyền admin và kiểm thử trình duyệt được mô tả trong [hướng dẫn P1](../docs/P1.md).
+
+Chạy `npm test` trong thư mục frontend để kiểm thử Vitest, `npm run analyze` để build và phân tích bundle, sau đó `npm run test:visual` để kiểm tra giao diện. Xem [P2](../docs/P2.md) cho cấu hình trang demo, CSP, client OpenAPI và ngân sách.
+
 ## 🧭 Kiến trúc & Định tuyến Proxy
 
 Ứng dụng `frontend` sử dụng **Next.js 15 App Router** kết hợp middleware đa ngôn ngữ (`[locale]`) và cơ chế **Route Handler có xác thực** tại `src/app/api/[service]/[...path]/route.ts` để chuyển tiếp toàn bộ yêu cầu API từ trình duyệt sang các dịch vụ nội bộ cùng origin:
@@ -70,7 +74,7 @@ frontend/
 | :--- | :--- | :--- | :---: |
 | **AI Dashboard** | `/ai/dashboard` | Trang tổng quan truy cập nhanh các công cụ AI | Đã tích hợp |
 | **AI Chat Bot** | `/ai/chat/chat-bot` | Trò chuyện đa lượt qua `/api/backend/ai-demos/chat` | Đã tích hợp |
-| **Chatbot with RAG** | `/ai/chat/rag-chat-bot` | Tư vấn tiếng Việt qua `/api/rag/search` | Đã tích hợp |
+| **Chatbot with RAG** | `/ai/chat/rag-chat-bot` | Hỏi đáp Việt – Anh, quản lý tài liệu và trích dẫn qua `/api/rag/search` | Đã tích hợp |
 | **Photo Editing** | `/ai/chat/photo` | Tạo ảnh từ prompt & tạo biến thể ảnh AI | Đã tích hợp |
 | **Text to Speech** | `/ai/chat/text-to-speech` | Chuyển đổi văn bản sang âm thanh & nghe trực tiếp | Đã tích hợp |
 | **Speech Recognition** | `/ai/chat/speech-recognition` | Thu âm từ micro trình duyệt & chuyển thành văn bản | Đã tích hợp |
@@ -126,7 +130,10 @@ Các biến hỗ trợ trong `frontend/.env.local`:
 | `NEXT_PUBLIC_CRISP_WEBSITE_ID` | *(trống)* | Không | ID tích hợp hộp chat hỗ trợ Crisp (để trống để tắt mặc định). |
 | `NEXTAUTH_SECRET` | *(trống)* | Có | Khóa phiên NextAuth. |
 | `HUB_SERVICE_TOKEN` | *(trống)* | Có | Khóa nội bộ dùng chung với Express và Flask. |
-| `NEXTAUTH_URL` | `http://localhost:3000` | Tuỳ chọn | URL gốc của ứng dụng khi cấu hình OAuth (GitHub / Google). |
+| `NEXTAUTH_URL` | `http://localhost:3000` | Bắt buộc khi triển khai | Origin chính xác dùng cho đăng nhập và đổi mật khẩu. |
+| `HUB_AUTH_MONGODB_URI` | trống | Production | MongoDB riêng cho tài khoản, lịch sử, thư viện ảnh và âm thanh, mẫu và số liệu sử dụng. |
+| `HUB_ADMIN_USERS` | trống | Tuỳ chọn | Danh sách tên tài khoản local được cấp quyền quản trị, cách nhau bằng dấu phẩy. |
+| `OAUTH_ALLOWED_EMAILS` / `OAUTH_ALLOWED_DOMAINS` | trống | Khi bật OAuth | Cần ít nhất một danh sách hợp lệ. Xem [vận hành](../deploy/OPERATIONS.md). |
 
 ---
 

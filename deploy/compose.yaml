@@ -30,13 +30,15 @@ services:
       MONGO_INITDB_ROOT_USERNAME: hub_admin
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Missing database password}
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Missing app password}
+      MONGO_AUTH_PASSWORD: ${MONGO_AUTH_PASSWORD:?Missing auth database password}
     networks: [data]
     volumes:
       - mongo-data:/data/db
       - ./init-db.js:/docker-entrypoint-initdb.d/01-hub.js:ro
     healthcheck:
       <<: *probe
-      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      # The temporary init server listens on loopback and exits before the real server starts.
+      test: ["CMD", "mongosh", "--host", "mongo", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
 
   backend:
     <<: *common
@@ -49,7 +51,14 @@ services:
     environment:
       <<: *ai
       CHAT_PROVIDER: gwai
+      CHAT_FALLBACK_PROVIDER: "${CHAT_FALLBACK_PROVIDER:-}"
+      CHAT_TIMEOUT_MS: "${CHAT_TIMEOUT_MS:-105000}"
+      CHAT_RETRIES: "${CHAT_RETRIES:-1}"
+      CHAT_BREAKER_FAILURES: "${CHAT_BREAKER_FAILURES:-5}"
+      CHAT_BREAKER_MS: "${CHAT_BREAKER_MS:-30000}"
+      CHAT_CACHE_SECONDS: "${CHAT_CACHE_SECONDS:-0}"
       IMAGE_PROVIDER: gwai
+      IMAGE_SUPPORTS_SEED: "${IMAGE_SUPPORTS_SEED:-0}"
       STT_PROVIDER: gemini
       TTS_PROVIDER: gemini
       AI_MAX_INFLIGHT: "${AI_MAX_INFLIGHT:-128}"
@@ -75,6 +84,13 @@ services:
       RAG_ROUTER: local
       VIDEO_PROVIDER: storyboard
       RAG_THREADS: "${RAG_THREADS:-12}"
+      RAG_DEVICE: "${RAG_DEVICE:-cpu}"
+      RAG_EMBEDDING_WORKERS: "${RAG_EMBEDDING_WORKERS:-1}"
+      RAG_EMBEDDING_QUEUE: "${RAG_EMBEDDING_QUEUE:-3}"
+      RAG_EMBEDDING_CACHE: "${RAG_EMBEDDING_CACHE:-256}"
+      RAG_SAM_WORKERS: "${RAG_SAM_WORKERS:-1}"
+      RAG_SAM_QUEUE: "${RAG_SAM_QUEUE:-1}"
+      RAG_JOB_TIMEOUT_SECONDS: "${RAG_JOB_TIMEOUT_SECONDS:-90}"
       HUB_WARM_MODELS: "${HUB_WARM_MODELS:-1}"
     volumes:
       - model-cache:/models
@@ -87,13 +103,27 @@ services:
     <<: *common
     image: viet-hub-ui:${HUB_RELEASE:-local}
     build: ../frontend
-    networks: [app, edge]
+    networks: [app, edge, data]
     depends_on:
       backend: {condition: service_healthy}
       rag-service: {condition: service_healthy}
     environment:
-      NEXTAUTH_URL: https://${HUB_DOMAIN}
+      NEXTAUTH_URL: https://${HUB_DOMAIN}:${HUB_HTTPS_PORT:-443}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Missing NextAuth secret}
+      HUB_AUTH_MONGODB_URI: mongodb://hub_auth:${MONGO_AUTH_PASSWORD}@mongo:27017/hub_auth
+      HUB_ADMIN_USERS: ${HUB_ADMIN_USERS:-}
+      HUB_DAILY_LIMIT: "${HUB_DAILY_LIMIT:-0}"
+      HUB_MONTHLY_LIMIT: "${HUB_MONTHLY_LIMIT:-0}"
+      HUB_MONTHLY_BUDGET_USD: "${HUB_MONTHLY_BUDGET_USD:-0}"
+      HUB_REQUEST_CAPS_USD: ${HUB_REQUEST_CAPS_USD:-}
+      HUB_PRICES_USD: ${HUB_PRICES_USD:-}
+      HUB_SENTRY_DSN: ${HUB_SENTRY_DSN:-}
+      GITHUB_ID: ${GITHUB_ID:-}
+      GITHUB_SECRET: ${GITHUB_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      OAUTH_ALLOWED_EMAILS: ${OAUTH_ALLOWED_EMAILS:-}
+      OAUTH_ALLOWED_DOMAINS: ${OAUTH_ALLOWED_DOMAINS:-}
       HUB_SERVICE_TOKEN: ${HUB_SERVICE_TOKEN}
     volumes:
       - accounts:/accounts:ro
@@ -121,6 +151,7 @@ services:
       - "${HUB_BIND:-0.0.0.0}:${HUB_HTTPS_PORT:-443}:443"
     environment:
       HUB_DOMAIN: ${HUB_DOMAIN}
+      HUB_HTTPS_PORT: "${HUB_HTTPS_PORT:-443}"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - certificates:/data

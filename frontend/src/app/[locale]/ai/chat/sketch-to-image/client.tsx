@@ -13,6 +13,8 @@ import { sketchToImageApiCall } from '@/apiCalls/ai-demos/sketchToImageApiCall';
 import AiPageHeader from '@/app/[locale]/ai/_common/AiPageHeader.common';
 import AiErrorAlert from '@/app/[locale]/ai/_common/AiErrorAlert.common';
 import Image from 'next/image';
+import SaveImage from '../../_common/SaveImage';
+import { imageMime } from '../../_common/serverMedia';
 
 const SketchToImageClient = () => {
 	const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -179,8 +181,8 @@ const SketchToImageClient = () => {
 										icon='HeroArrowDownTray'
 										onClick={() => {
 											const link = document.createElement('a');
-											link.href = `data:image/png;base64,${generatedImage}`;
-											link.download = 'viet-ai-hub-sketch-result.png';
+											link.href = `data:${imageMime(generatedImage)};base64,${generatedImage}`;
+											link.download = `viet-ai-hub-sketch-result.${imageMime(generatedImage).split('/')[1]}`;
 											link.click();
 										}}>
 										{en ? 'Download' : 'Tải xuống'}
@@ -201,7 +203,7 @@ const SketchToImageClient = () => {
 							)}
 							{!pending && generatedImage && (
 								<Image
-									src={`data:image/png;base64,${generatedImage}`}
+									src={`data:${imageMime(generatedImage)};base64,${generatedImage}`}
 									alt={en ? 'Generated illustration' : 'Kết quả từ phác thảo'}
 									width={512}
 									height={512}
@@ -216,6 +218,9 @@ const SketchToImageClient = () => {
 								</p>
 							)}
 						</CardBody>
+						{!pending && generatedImage && (
+							<SaveImage image={generatedImage} prompt={prompt} en={en} />
+						)}
 					</Card>
 				</div>
 

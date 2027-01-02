@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
 import Container from '@/components/layouts/Container/Container';
@@ -9,8 +9,11 @@ import Input from '@/components/form/Input';
 import LoaderDotsCommon from '@/components/LoaderDots.common';
 import { postLangChainQuestionsApiCall } from '@/apiCalls/ai-demos/postLangChainQuestionsApiCall';
 import useAiRequest from '@/hooks/useAiRequest';
+import { complete, Progress } from '@/apiCalls/ai-demos/stream';
 import AiPageHeader from '../../_common/AiPageHeader.common';
 import AiErrorAlert from '../../_common/AiErrorAlert.common';
+import useLibrary from '../../_common/useLibrary';
+import ThreadTools, { Rating } from '../../_common/ThreadTools';
 import Message from '../../_common/AIChatItemContainer.common';
 
 const newId = () =>
@@ -29,26 +32,46 @@ const SessionPanel = ({
 	onReset: () => void;
 }) => {
 	const [text, setText] = useState('');
-	const [messages, setMessages] = useState<(IChat & { id: number })[]>([]);
-	const sequence = useRef(0);
+	const lib = useLibrary('lang-chain-chat', en, slot);
 	const { pending, run, cancel, error, setError } = useAiRequest();
+	useEffect(() => {
+		const reset = () => lib.reset();
+		window.addEventListener('hub-reset-panels', reset);
+		return () => window.removeEventListener('hub-reset-panels', reset);
+	}, [lib]);
+	const [saving, save] = useState(false);
+	const [question, ask] = useState('');
+	const [progress, update] = useState<Progress>();
+	const [id, rotate] = useState(sessionId);
+	const turns = lib.active?.turns || [];
+	const locked = pending || lib.busy || saving;
 	const title = en ? `Conversation ${slot}` : `Phiên hội thoại ${slot}`;
 	const send = () => {
-		if (!text.trim() || pending) return;
-		const message = { role: 'user', content: text.trim() };
-		sequence.current += 1;
-		const id = sequence.current;
+		if (!text.trim() || locked) return;
+		const message = { role: 'user' as const, content: text.trim() };
+		const history = turns.slice(-15).flatMap((t) => [
+			{ role: 'user' as const, content: t.question },
+			{ role: 'assistant' as const, content: t.content?.slice(0, 20000) || '' },
+		]);
 		setText('');
-		setMessages((prev) => [...prev, { ...message, id }]);
+		ask(message.content);
+		update(undefined);
 		run(
-			async (signal) => {
-				const res = await postLangChainQuestionsApiCall({
-					signal,
-					dataToPost: { sessionId, message },
-				});
-				return res.data as IChat;
+			(signal) =>
+				complete('lang-chain-chat', { sessionId: id, message, history }, signal, (p) => {
+					if (!signal.aborted) update(p);
+				}),
+			(reply) => {
+				if (!reply.content) return;
+				save(true);
+				lib.append({ content: reply.content, question: message.content })
+					.finally(() => {
+						save(false);
+						ask('');
+						update(undefined);
+					})
+					.catch(() => setError('Error'));
 			},
-			(reply) => setMessages((prev) => [...prev, { ...reply, id: -id }]),
 		).catch(() => {});
 	};
 	return (
@@ -60,11 +83,24 @@ const SessionPanel = ({
 					variant='outline'
 					onClick={() => {
 						cancel();
+						lib.reset();
 						onReset();
 					}}>
 					{en ? 'Reset session' : 'Đặt lại phiên'}
 				</Button>
 			</div>
+			<ThreadTools
+				lib={lib}
+				text={text}
+				pending={locked}
+				applyTemplate={(t) => setText(t.content)}
+				onSwitch={() => {
+					rotate(newId());
+					ask('');
+					update(undefined);
+					setText('');
+				}}
+			/>
 			{error && <AiErrorAlert message={error} onDismiss={() => setError('')} />}
 			<div className='grow overflow-y-auto'>
 				<div className='grid grid-cols-12 gap-4'>
@@ -77,14 +113,20 @@ const SessionPanel = ({
 								: 'Mỗi phiên có lịch sử hội thoại riêng.'
 						}
 					/>
-					{messages.map((msg) => (
-						<Message
-							className='!col-span-12'
-							key={msg.id}
-							isAnswer={msg.role === 'assistant'}
-							content={msg.content}
-						/>
+					{turns.map((turn, i) => (
+						<React.Fragment key={String(i) + turn.question.slice(0, 20)}>
+							<Message className='!col-span-12' content={turn.question} />
+							<Message className='!col-span-12' isAnswer content={turn.content}>
+								<Rating lib={lib} index={i} turn={turn} />
+							</Message>
+						</React.Fragment>
 					))}
+					{question && <Message className='!col-span-12' content={question} />}
+					{progress && (
+						<Message className='!col-span-12' isAnswer content={progress.text}>
+							{progress.speed} token/s
+						</Message>
+					)}
 				</div>
 				{pending && (
 					<div className='flex gap-2'>
@@ -93,6 +135,7 @@ const SessionPanel = ({
 							size='xs'
 							onClick={() => {
 								cancel();
+								lib.reset();
 								onReset();
 							}}>
 							{en ? 'Cancel and reset' : 'Hủy và đặt lại'}
@@ -114,7 +157,7 @@ const SessionPanel = ({
 					value={text}
 					onChange={(e) => setText(e.target.value)}
 				/>
-				<Button type='submit' isDisable={pending || !text.trim()} variant='solid'>
+				<Button type='submit' isDisable={locked || !text.trim()} variant='solid'>
 					{en ? 'Send' : 'Gửi'}
 				</Button>
 			</form>
@@ -126,6 +169,7 @@ const LangChainChatClient = () => {
 	const [sessions, setSessions] = useState(() => ({ A: newId(), B: newId() }));
 	const reset = (slots: ('A' | 'B')[]) => {
 		const next = { ...sessions };
+		if (slots.length === 2) window.dispatchEvent(new Event('hub-reset-panels'));
 		slots.forEach((slot) => {
 			postLangChainQuestionsApiCall({
 				dataToPost: { sessionId: sessions[slot], reset: true },

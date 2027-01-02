@@ -2,7 +2,9 @@
 
 # 🧠 Viet AI Hub — Vietnamese RAG Service
 
-**Dịch vụ tư vấn tiếng Việt với MongoDB cục bộ hoặc Atlas Vector Search và Claude hoặc Gemini**
+**Dịch vụ tư vấn Việt – Anh với MongoDB cục bộ hoặc Atlas Vector Search và Claude hoặc Gemini**
+
+[Hướng dẫn P2](../docs/P2.md) mô tả hàng đợi, giới hạn worker, cache embedding, chỉ số thời gian nạp model và tùy chọn CUDA.
 
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=flat-square&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
@@ -216,19 +218,21 @@ Khởi chạy máy chủ độc lập:
 
 ```json
 {
-  "configured": true,
-  "initialized": false,
   "service": "rag",
   "status": "ok"
 }
 ```
+
+Chỉ yêu cầu có khóa dịch vụ hợp lệ mới nhận được chi tiết. Quản trị viên có thể xem qua [trang tài khoản](../deploy/OPERATIONS.md).
 
 - `configured: true` xác nhận các biến cần dùng cho cấu hình hiện tại đã được khai báo, bao gồm khóa dịch vụ nội bộ.
 - `initialized: true` khi bộ ba Router, Reflection và RAG đã được nạp thành công.
 
 ### 2. Truy vấn hội thoại RAG — `POST /api/search`
 
-Nhận mảng lịch sử hội thoại theo định dạng `role` (`user` | `model`) và `parts` (tối đa 100 tin, mỗi phần văn bản tối đa 20.000 ký tự).
+Có thể gửi object gồm `history`, `collection` và `language` (`vi` hoặc `en`). Để trống `collection` để dùng catalog. Với kho tài liệu, dịch vụ kiểm tra quyền tra cứu theo phòng ban, dự án và quyền chia sẻ trước khi gọi mô hình. Kho chưa được phân quyền chỉ dành cho admin. Xem [hướng dẫn kho tri thức và đánh giá](../docs/P1.md).
+
+API cũ vẫn nhận mảng lịch sử hội thoại theo định dạng `role` (`user` | `model`) và `parts` (tối đa 100 tin, mỗi phần văn bản tối đa 20.000 ký tự).
 
 Chạy `npm run setup:auth` ở thư mục gốc khi thiết lập. Dùng `POST /api/rag/search` qua Next.js sau khi đăng nhập. Flask chỉ nhận yêu cầu tra cứu có khóa dịch vụ và mã người dùng do Next.js gửi. Giới hạn mặc định là 30 yêu cầu/phút/người, tùy chỉnh bằng `AI_REQUESTS_PER_MINUTE`.
 

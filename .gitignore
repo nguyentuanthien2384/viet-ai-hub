@@ -65,6 +65,7 @@
 **/*.sqlite3
 
 # --- Testing & Coverage ---
+/.staging-??????/
 **/coverage/
 **/htmlcov/
 **/.coverage

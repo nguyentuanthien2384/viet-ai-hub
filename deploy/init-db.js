@@ -9,3 +9,8 @@ catalog.createUser({
     ],
 });
 catalog.products.createIndex({ sku: 1 }, { unique: true });
+db.getSiblingDB('hub_auth').createUser({
+    user: 'hub_auth',
+    pwd: process.env.MONGO_AUTH_PASSWORD,
+    roles: [{ role: 'readWrite', db: 'hub_auth' }],
+});

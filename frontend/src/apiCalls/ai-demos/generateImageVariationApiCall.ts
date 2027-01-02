@@ -1,17 +1,3 @@
-import axios from 'axios';
-import { AI_DEMOS_URI, HOST } from '@/constant';
+import { endpoint } from './client';
 
-export function generateImageVariationApiCall(data: {
-	signal?: AbortSignal;
-	dataToPost: {
-		base64: string;
-	};
-}) {
-	const { dataToPost } = data;
-	return axios({
-		signal: data.signal,
-		method: 'post',
-		url: `${HOST}${AI_DEMOS_URI}/generate-image-variation`,
-		data: dataToPost,
-	});
-}
+export const generateImageVariationApiCall = endpoint('generate-image-variation');

@@ -1,0 +1,10 @@
+[
+  {"question":"How much does the Atlas phone cost?", "lang":"en","expected":"Atlas","term":"giá"},
+  {"question":"Điện thoại Atlas giá bao nhiêu?", "lang":"vi","expected":"Atlas","term":"giá"},
+  {"question":"What colors are available for the Nova?", "lang":"en","expected":"Nova","term":"màu"},
+  {"question":"Nova có màu nào?", "lang":"vi","expected":"Nova","term":"màu"},
+  {"question":"How long is the Luna warranty?", "lang":"en","expected":"Luna","term":"bảo hành"},
+  {"question":"Thời hạn bảo hành Luna?", "lang":"vi","expected":"Luna","term":"bảo hành"},
+  {"question":"What are the meal options?", "lang":"en","expected":null},
+  {"question":"Hôm nay có mưa không?", "lang":"vi","expected":null}
+]

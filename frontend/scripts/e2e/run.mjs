@@ -21,6 +21,8 @@ const tests = import.meta.dirname;
 const live = process.argv.includes('--live');
 const local = process.argv.includes('--local');
 const real = live || local;
+const p1 = process.argv.includes('--p1');
+if (p1 && real) throw Error('P1 runs with test providers only.');
 const load = process.argv.includes('--load');
 if (load && real) throw Error('The load suite is isolated from all paid endpoints.');
 const gatewayMock = !real && (load || process.argv.includes('--mock-gwai'));
@@ -38,6 +40,9 @@ const env = {
 				HUB_STATE_MONGODB_URI: '',
 				OPENAI_TTS_MODEL: 'tts-1',
 				CHAT_PROVIDER: 'openai',
+				CHAT_FALLBACK_PROVIDER: '',
+				CHAT_CACHE_SECONDS: '0',
+				HUB_MONTHLY_BUDGET_USD: '0',
 				TTS_PROVIDER: 'openai',
 				STT_PROVIDER: 'openai',
 				RAG_ROUTER: 'openai',
@@ -107,7 +112,7 @@ async function ready(url) {
 			throw Error('A local test service stopped');
 		try {
 			const r = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(3000) });
-			if (r.ok && (real || (await r.json()).configured === (env.E2E_MODE === 'mock'))) return;
+			if (r.ok && (await r.json()).status === 'ok') return;
 		} catch {}
 		await delay(200);
 	}
@@ -120,9 +125,14 @@ function stop() {
 	}
 	children.clear();
 }
+const member = 'reader-' + random().slice(0, 12);
+env.HUB_ADMIN_USERS = live ? env.TEST_USER : '';
+env.HUB_AUTH_MONGODB_URI = '';
+env.HUB_SENTRY_DSN = '';
 process.once('exit', () => {
 	stop();
 	rmSync(join(users, `user-${env.TEST_USER}.json`), { force: true });
+	if (p1) rmSync(join(users, `user-${member}.json`), { force: true });
 	rmdirSync(users);
 });
 process.once('SIGINT', () => process.exit(130));
@@ -130,6 +140,22 @@ process.once('SIGTERM', () => process.exit(143));
 execFileSync(node, ['scripts/add-user.mjs', env.TEST_USER], {
 	env: { ...env, HUB_NEW_PASSWORD: env.TEST_PASSWORD },
 });
+if (p1) {
+	env.P1_MEMBER = member;
+	env.P1_PASSWORD = random();
+	execFileSync(node, ['scripts/add-user.mjs', member], {
+		env: { ...env, HUB_NEW_PASSWORD: env.P1_PASSWORD },
+	});
+	env.HUB_AUTH_MONGODB_URI = 'mongodb://127.0.0.1:27017/' + stateName;
+	env.HUB_ADMIN_USERS = env.TEST_USER;
+	env.HUB_DAILY_LIMIT = '14';
+	env.HUB_MONTHLY_LIMIT = '20';
+	env.HUB_MONTHLY_BUDGET_USD = '0.14';
+	env.HUB_REQUEST_CAPS_USD = '{"*":0.01}';
+	env.HUB_PRICES_USD = JSON.stringify({ openai: { input: 1, output: 2 } });
+	env.P1_FIXTURES = '1';
+	env.P1_STATE = stateName;
+}
 if (claudeMock)
 	Object.assign(serverKeys, {
 		CHAT_PROVIDER: gatewayMock ? 'gwai' : 'anthropic',
@@ -155,7 +181,11 @@ if (load) {
 		HF_HUB_OFFLINE: '1',
 	});
 }
-for (const mode of real ? [live ? 'live' : 'local'] : claudeMock ? ['mock'] : ['missing', 'mock']) {
+for (const mode of real
+	? [live ? 'live' : 'local']
+	: claudeMock || p1
+		? ['mock']
+		: ['missing', 'mock']) {
 	console.log(`Testing local services (${mode})`);
 	const ui = await port(),
 		api = await port(),
@@ -191,6 +221,24 @@ for (const mode of real ? [live ? 'live' : 'local'] : claudeMock ? ['mock'] : ['
 				python,
 				[...children].map((child) => child.pid),
 			);
+			continue;
+		}
+		if (p1) {
+			try {
+				execFileSync(node, [join(tests, 'p1.cjs')], {
+					env,
+					stdio: 'inherit',
+					timeout: 150000,
+				});
+			} finally {
+				const { MongoClient } = await import('mongodb');
+				const db = new MongoClient(env.HUB_AUTH_MONGODB_URI);
+				try {
+					await db.db(stateName).dropDatabase();
+				} finally {
+					await db.close();
+				}
+			}
 			continue;
 		}
 		if (mode === 'mock' || real)

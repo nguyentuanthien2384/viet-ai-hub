@@ -80,7 +80,7 @@ def decode(data, limit):
     return base64.b64decode(data, validate=True)
 
 
-def narrate(lines, timeout):
+def narrate(lines, timeout, voice='Kore'):
     model = os.getenv('GEMINI_TTS_MODEL') or 'gemini-3.8-flash-tts'
     # TTS can read directions aloud. Only the words in the captions belong in the take.
     text = '\n\n'.join(lines)
@@ -89,7 +89,7 @@ def narrate(lines, timeout):
         headers={'x-goog-api-key': os.environ['GEMINI_KEY'].strip()},
         json={'contents': [{'role': 'user', 'parts': [{'text': text}]}],
               'generationConfig': {'responseModalities': ['AUDIO'], 'speechConfig': {
-                  'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': 'Kore'}}}}},
+                  'voiceConfig': {'prebuiltVoiceConfig': {'voiceName': voice}}}}},
         timeout=timeout, follow_redirects=False)
     response.raise_for_status()
     parts = response.json()['candidates'][0]['content']['parts']
@@ -134,8 +134,6 @@ def generate(prompt, language):
     lines, visuals = plan(prompt, language)
     pcm = narrate(lines, min(80, remaining(90)))
     edges = video_render.timings(pcm, lines)
-    if os.getenv('E2E_MODE') == 'live':
-        print('Video Gemini TTS', len(pcm) // 2, 'samples at 24 kHz', flush=True)
     with TemporaryDirectory(prefix='viet-ai-video-') as tmp:
         folder = Path(tmp)
         (folder / 'voice.pcm').write_bytes(pcm)
@@ -145,11 +143,110 @@ def generate(prompt, language):
                     for i, visual in enumerate(visuals)]
             for job in jobs:
                 job.result()
-        if os.getenv('E2E_MODE') == 'live':
-            print('Video GPT Image 3/3 via UniversalAI', flush=True)
         try:
             video = video_render.render(folder, edges, remaining(0))
+            scenes = []
+            for i, (start, end) in enumerate(zip(edges, edges[1:])):
+                a = (start - edges[0]) * video_render.RATE // video_render.FPS
+                b = (end - edges[0]) * video_render.RATE // video_render.FPS
+                scenes.append(dict(line=lines[i], subtitle=lines[i], visual=visuals[i], voice='Kore',
+                                   duration=(end-start)/video_render.FPS, frame=preview(folder / f'{i}.png'),
+                                   audio=encoded(pcm[2*a:2*b])))
         except Exception as exc:
             raise RenderError() from exc
     return {'video': video, 'narration': '\n'.join(lines),
-            'captions': video_render.captions(lines, edges), 'provider': 'storyboard'}
+            'captions': video_render.captions(lines, edges), 'provider': 'storyboard', 'scenes': scenes}
+
+
+def encoded(raw):
+    return base64.b64encode(raw).decode('ascii')
+
+
+def preview(path):
+    with Image.open(path) as frame:
+        output = BytesIO()
+        frame.save(output, 'JPEG', quality=92)
+        return encoded(output.getvalue())
+
+
+class InvalidEdit(ValueError):
+    pass
+
+
+def validate_edit(scenes, music):
+    if not isinstance(scenes, list) or len(scenes) != 3:
+        raise InvalidEdit()
+    for scene in scenes:
+        if not isinstance(scene, dict) or scene.get('voice') not in ('Kore', 'Puck', 'Zephyr'):
+            raise InvalidEdit()
+        for field, limit in [('line', 220), ('subtitle', 300), ('visual', 1800)]:
+            value = scene.get(field)
+            if not isinstance(value, str) or not 1 <= len(value.strip()) <= limit:
+                raise InvalidEdit()
+        if type(scene.get('duration')) not in (int, float) or not 1 <= scene['duration'] <= 35:
+            raise InvalidEdit()
+    if sum(scene['duration'] for scene in scenes) > 35.01:
+        raise InvalidEdit()
+    if sum(scene.get('redraw') is True for scene in scenes) > 1:
+        raise InvalidEdit()
+    if music is not None and (not isinstance(music, str) or len(music) > 2_500_000):
+        raise InvalidEdit()
+
+
+def edit(scenes, music=None):
+    """Re-use the previous takes and locally decoded JPEGs for all unmodified shots."""
+    validate_edit(scenes, music)
+    with TemporaryDirectory(prefix='viet-ai-edit-') as tmp:
+        folder = Path(tmp)
+        try:
+            if music:
+                background = decode(music, 2_500_000)
+                if len(background) % 2 or len(background) < 24000:
+                    raise InvalidEdit()
+                (folder / 'music.pcm').write_bytes(background)
+            for i, shot in enumerate(scenes):
+                if shot.get('redraw') is not True:
+                    with Image.open(BytesIO(decode(shot.get('frame'), 4_000_000)), formats=['JPEG']) as frame:
+                        if frame.size != (1536, 864):
+                            raise InvalidEdit()
+                        frame.convert('RGB').save(folder / f'{i}.png')
+                if shot.get('speak') is not True:
+                    clip = decode(shot.get('audio'), 2_500_000)
+                    if len(clip) % 2 or len(clip) < 2400:
+                        raise InvalidEdit()
+        except Exception as exc:
+            raise InvalidEdit() from exc
+        edges = [round(video_render.LEAD * video_render.FPS)]
+        takes = []
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            jobs = {}
+            for i, shot in enumerate(scenes):
+                if shot.pop('redraw', False) is True:
+                    jobs[i, 'frame'] = pool.submit(image, shot['visual'], folder / f'{i}.png', 200)
+                if shot.pop('speak', False) is True:
+                    jobs[i, 'audio'] = pool.submit(narrate, [shot['line']], 80, shot['voice'])
+            for (i, field), job in jobs.items():
+                result = job.result()
+                scenes[i][field] = preview(folder / f'{i}.png') if field == 'frame' else encoded(result)
+        for i, shot in enumerate(scenes):
+            clip = decode(shot['audio'], 2_500_000)
+            frames = round(shot['duration'] * video_render.FPS)
+            edges.append(edges[-1] + frames)
+            size = frames * video_render.RATE * 2 // video_render.FPS
+            if len(clip) > size + 2000:
+                raw = folder / f'{i}.pcm'
+                raw.write_bytes(clip)
+                fitted = folder / f'{i}-fit.pcm'
+                video_render.run_ffmpeg(video_render.executable(), [
+                    '-f', 's16le', '-ar', '24000', '-ac', '1', '-i', str(raw),
+                    '-af', f'atempo={len(clip)/size}', '-f', 's16le', str(fitted)], 10)
+                clip = fitted.read_bytes()
+            takes.append(clip[:size].ljust(size, b'\0'))
+        (folder / 'voice.pcm').write_bytes(b''.join(takes))
+        try:
+            film = video_render.render(folder, edges, 60)
+        except Exception as exc:
+            raise RenderError() from exc
+        return dict(video=film, provider='storyboard', scenes=scenes,
+                    narration='\n'.join(s['line'] for s in scenes),
+                    captions=video_render.captions([s['subtitle'] for s in scenes], edges))

@@ -1,356 +1,364 @@
 <div align="center">
+  <img src="./docs/assets/banner.svg" alt="Viet AI Hub — Nền tảng AI đa năng cho tiếng Việt" width="100%" />
+</div>
 
-# 🇻🇳 Viet AI Hub
+<div align="center">
 
-[Triển khai Docker trên VPS Linux](./deploy/README.md) · [Cấu hình Docker](./deploy/compose.yaml) · [Báo cáo kiểm thử tải](./deploy/LOAD-REPORT.md)
+**Một nền tảng, nhiều công cụ AI:** Hội thoại streaming · RAG tiếng Việt có trích dẫn · Studio hình ảnh · Giọng nói · Video
 
-**Nền tảng Monorepo tích hợp đa ứng dụng AI: Trợ lý Hội thoại, Truy xuất Tri thức Tiếng Việt (RAG), Xử lý Hình ảnh & Giọng nói**
-
+[![Phiên bản](https://img.shields.io/badge/version-1.2.0-6366F1?style=flat-square)](./CHANGELOG.md)
+[![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)](./.github/workflows/ci.yml)
+[![Bảo mật](https://img.shields.io/badge/security-policy-0F172A?style=flat-square&logo=shield&logoColor=white)](./SECURITY.md)
+[![Bản quyền](https://img.shields.io/badge/license-proprietary-64748B?style=flat-square)](./LICENSE)
 [![Next.js](https://img.shields.io/badge/Next.js-15.5-000000?style=flat-square&logo=nextdotjs&logoColor=white)](./frontend/README.md)
-[![React](https://img.shields.io/badge/React-19.0-61DAFB?style=flat-square&logo=react&logoColor=black)](./frontend/README.md)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](./frontend/README.md)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A522-339933?style=flat-square&logo=nodedotjs&logoColor=white)](./backend/README.md)
 [![Express](https://img.shields.io/badge/Express-4.21-000000?style=flat-square&logo=express&logoColor=white)](./backend/README.md)
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=flat-square&logo=python&logoColor=white)](./rag-service/README.md)
 [![Flask](https://img.shields.io/badge/Flask-3.x-000000?style=flat-square&logo=flask&logoColor=white)](./rag-service/README.md)
-[![MongoDB Atlas](https://img.shields.io/badge/MongoDB_Atlas-Vector_Search-47A248?style=flat-square&logo=mongodb&logoColor=white)](./rag-service/README.md)
+[![MongoDB](https://img.shields.io/badge/MongoDB-7.0-47A248?style=flat-square&logo=mongodb&logoColor=white)](./rag-service/README.md)
+[![Docker Compose](https://img.shields.io/badge/Docker_Compose-ready-2496ED?style=flat-square&logo=docker&logoColor=white)](./deploy/README.md)
 
-[Kiến trúc](#-kiến-trúc-hệ-thống) •
-[Tính năng](#-tính-năng-chính) •
-[Cài đặt nhanh](#-cài-đặt-nhanh) •
-[Cấu hình](#-cấu-hình-môi-trường) •
-[Khởi chạy](#-khởi-chạy--kiểm-tra) •
-[Tài liệu thành phần](#-tài-liệu-chi-tiết-từng-dịch-vụ)
+[✨ Tính năng](#tinh-nang) · [🏗 Kiến trúc](#kien-truc) · [🚀 Bắt đầu nhanh](#bat-dau-nhanh) · [⚙️ Cấu hình](#cau-hinh) · [🧪 Kiểm thử](#kiem-thu) · [📦 Triển khai](#trien-khai) · [📚 Tài liệu](#tai-lieu)
 
 </div>
 
 ---
 
-## 🌟 Tổng quan
+## Tổng quan
 
-**Viet AI Hub** là hệ thống monorepo kết hợp giao diện Web hiện đại (**Next.js 15 / React 19**) với hai dịch vụ AI chuyên biệt ở tầng máy chủ:
-1. **AI API Backend (`Express`)** — Cung cấp các năng lực hội thoại đa lượt, tạo/biến thể hình ảnh, chuyển văn bản thành giọng nói (TTS) và nhận diện giọng nói (STT).
-2. **Vietnamese RAG Service (`Flask`)** — Tư vấn tiếng Việt dùng `vietnamese-sbert`, MongoDB cục bộ hoặc Atlas Vector Search và Claude hoặc Gemini.
+**Viet AI Hub** là nền tảng monorepo gồm giao diện web hiện đại (**Next.js 15 / React 19**) và hai dịch vụ AI chạy phía máy chủ: **Express API** cho hội thoại, hình ảnh, TTS/STT và **Flask RAG Service** cho tri thức tiếng Việt – Anh, phân vùng ảnh SlimSAM và dựng video.
+
+Hệ thống được thiết kế cho sử dụng thực tế trong tổ chức: đăng nhập và phân quyền, lịch sử và thư viện riêng theo tài khoản, phản hồi streaming, quản lý kho tri thức, hạn mức và chi phí, quan sát vận hành, sao lưu – phục hồi, CI và quy trình phát hành có rollback.
+
+- **Trải nghiệm liền mạch:** giao diện Việt/Anh, sáng/tối, responsive; 12 công cụ AI dùng chung một luồng hội thoại, lịch sử, mẫu prompt và xuất tệp.
+- **Tri thức có kiểm soát:** RAG trên catalog sản phẩm và kho tài liệu PDF/DOCX/CSV/JSON, hiển thị trích dẫn nguồn, phân quyền theo phòng ban/dự án, thu hồi quyền tức thời.
+- **Studio đầy đủ:** tạo/biến thể/phóng to/xóa nền ảnh, phân vùng bằng SlimSAM, TTS/STT có phân biệt người nói, dựng video storyboard có phụ đề và chỉnh sửa từng cảnh.
+- **Sẵn sàng production:** xác thực NextAuth + tài khoản scrypt, allowlist OAuth, rate limit, ngân sách theo tài khoản, retry/circuit breaker, SSE, log có request ID, Sentry tùy chọn.
+- **Vận hành chủ động:** Docker Compose + Caddy TLS, health/readiness, migration MongoDB, backup Restic, staging/rollback, hỗ trợ CUDA tùy chọn cho RAG.
+- **Chất lượng được kiểm chứng:** kiểm thử Node, pytest, Vitest/RTL/axe, Playwright E2E, ảnh giao diện, tải, Docker, staging và quét bí mật trong CI.
 
 > [!IMPORTANT]
-> Chỉ cấp `GWAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_TOKEN`, `GEMINI_KEY` và `OPEN_AI_KEY` cho các dịch vụ máy chủ. Trình duyệt gọi các Route Handler có xác thực của Next.js. Không đưa khóa vào `NEXT_PUBLIC_*`.
+> Mọi khóa API (`GWAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_TOKEN`, `GEMINI_KEY`, `OPEN_AI_KEY`) chỉ được cấp cho **dịch vụ máy chủ**. Trình duyệt gọi Route Handler có xác thực của Next.js; tuyệt đối không đưa khóa vào biến `NEXT_PUBLIC_*`.
 
 ---
+
+<a id="kien-truc"></a>
 
 ## 🏗 Kiến trúc hệ thống
 
 ```mermaid
 flowchart LR
-    Browser["🌐 Trình duyệt"]
-
-    subgraph Frontend["Frontend (Next.js :3000)"]
-        UI["Giao diện React 19 + Tailwind"]
-        Proxy["Next.js Route Handler + NextAuth"]
-    end
-
-    subgraph Backend["AI Backend (Express :5001)"]
-        ExpressAPI["REST Controllers /ai-demos/*"]
-    end
-
-    subgraph RAGService["RAG Service (Flask :5002)"]
-        Router["Semantic Router"]
-        Reflect["Query Reflection"]
-        Retriever["Vector Retriever"]
-    end
-
-    OpenAI["☁️ OpenAI API"]
-    Gemini["✨ Google Gemini API"]
-    Claude["Anthropic Claude API"]
-    Atlas[("🍃 MongoDB cục bộ hoặc Atlas")]
-
-    Browser --> UI
-    UI --> Proxy
-    Proxy -->|"/api/backend/*"| ExpressAPI
-    Proxy -->|"/api/rag/*"| Router
-    ExpressAPI --> OpenAI
-    ExpressAPI --> Gemini
-    ExpressAPI --> Claude
-    Router -->|"Chitchat"| Gemini
-    Router -->|"Chitchat"| Claude
-    Router -->|"Tra cứu sản phẩm"| Reflect
-    Reflect --> Retriever
-    Retriever <--> Atlas
-    Retriever --> Gemini
-    Retriever --> Claude
+    Browser["Trình duyệt"] --> Edge["Caddy · HTTPS"]
+    Edge --> Next["Next.js 15<br/>Giao diện · NextAuth · API proxy"]
+    Next -->|"/api/backend/* · SSE"| API["Express API<br/>Chat · Ảnh · TTS · STT"]
+    Next -->|"/api/rag/* · SSE"| RAG["Flask RAG<br/>Tri thức · SlimSAM · Video"]
+    API --> AI["OpenAI · Gemini · Claude · UniversalAI"]
+    RAG --> AI
+    RAG --> Local["SBERT · SlimSAM · FFmpeg"]
+    Next --> AuthDB[("MongoDB auth<br/>Tài khoản · Hội thoại · Thư viện")]
+    API --> StateDB[("MongoDB state<br/>Phiên · Hạn mức · Ngân sách")]
+    RAG --> CatalogDB[("MongoDB catalog<br/>Sản phẩm · Tri thức")]
 ```
 
-### Cấu trúc thư mục
+| Thành phần | Công nghệ | Cổng mặc định | Vai trò |
+| :--- | :--- | :---: | :--- |
+| **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS | `3000` | Giao diện, NextAuth, proxy xác thực, quản lý lịch sử/thư viện/hạn mức |
+| **Backend** | Node.js ≥ 22, Express 4.21 | `5001` | Chat streaming, tạo/sửa ảnh, TTS, STT, Smart HR, resilience |
+| **RAG Service** | Python 3.11/3.12, Flask 3 | `5002` | Semantic router, RAG catalog/tài liệu, SlimSAM, dựng video |
+| **MongoDB** | MongoDB 7 / Atlas | `27017` | Dữ liệu catalog, trạng thái phiên/hạn mức, tài khoản, hội thoại, GridFS |
+| **Caddy** | Caddy 2 (Docker) | `80`, `443` | Reverse proxy, tự động HTTPS, chỉ thành phần duy nhất công khai ra ngoài |
 
 ```text
 viet-ai-hub/
-├── frontend/          # Giao diện Next.js 15, React 19, TypeScript, Tailwind CSS, i18n
-├── backend/           # Dịch vụ Express cung cấp API Chat, Image, TTS & Speech-to-Text
-├── rag-service/       # Dịch vụ Flask RAG tiếng Việt (Semantic Router + Reflection + Atlas)
-├── scripts/           # Công cụ chạy đồng thời cả 3 dịch vụ (dev.mjs) và script kiểm thử
-├── docs/              # Đặc tả hợp đồng tích hợp API (INTEGRATION.md)
-└── package.json       # Scripts điều phối cấp monorepo
+├── frontend/       # Next.js App Router đa ngôn ngữ, UI AI, NextAuth, thư viện, Vitest/Playwright
+├── backend/        # Express API, Zod schema, OpenAPI, resilience, observability, tests
+├── rag-service/    # Flask RAG, embeddings, knowledge bases, SlimSAM, storyboard, pytest
+├── scripts/        # Setup an toàn, DPAPI vault, preflight, release, quét bí mật, test runners
+├── deploy/         # Docker Compose, Caddy, backup/restore, migration, staging, báo cáo
+├── docs/           # Hướng dẫn P1/P2, tài liệu QA/tải, tài nguyên README
+├── .github/        # CI, quét bí mật, kiểm tra dependency, Dependabot
+└── package.json    # Script điều phối monorepo
 ```
 
 ---
 
-## ✨ Tính năng chính
+<a id="tinh-nang"></a>
 
-| Nhóm tính năng | Đường dẫn UI | Dịch vụ xử lý | Trạng thái |
-| :--- | :--- | :--- | :---: |
-| **AI Chat Bot** | `/ai/chat/chat-bot` | `backend` (`/ai-demos/chat`) | Đã tích hợp |
-| **Chatbot RAG Tiếng Việt** | `/ai/chat/rag-chat-bot` | `rag-service` (`/api/search`) | Đã tích hợp |
-| **Tạo & Biến thể Ảnh AI** | `/ai/chat/photo` | `backend` (`/ai-demos/generate-image*`) | Đã tích hợp |
-| **Text to Speech (TTS)** | `/ai/chat/text-to-speech` | `backend` (`/ai-demos/audio`) | Đã tích hợp |
-| **Speech Recognition (STT)** | `/ai/chat/speech-recognition` | `backend` (`/ai-demos/speech-to-text`) | Đã tích hợp |
-| **Trợ lý lập trình** | `/ai/chat/code` | `/ai-demos/chat` | Đã tích hợp |
-| **Hội thoại đa phiên** | `/ai/chat/lang-chain-chat` | `/ai-demos/lang-chain-chat` | Đã tích hợp |
-| **Smart HR** | `/ai/chat/smart-hr` | `/ai-demos/generate-jd` | Đã tích hợp |
-| **Phác thảo và thay vật thể** | `/ai/chat/sketch-to-image`, `/ai/chat/replace-object` | `/ai-demos/sketch-to-image`, `/ai-demos/replace-object` | Đã tích hợp |
-| **Phân vùng ảnh** | `/ai/chat/segment-inpaint` | `/api/rag/segment-data` dùng SlimSAM, sửa vùng chọn qua UniversalAI hoặc OpenAI | Đã tích hợp |
-| **Video** | `/ai/chat/video` | `/api/rag/video` dựng phim từ ba ảnh và lời đọc hoặc dùng Gemini Omni | Theo `VIDEO_PROVIDER` |
+## ✨ Tính năng
 
-Các công cụ đã tích hợp yêu cầu đăng nhập và cấu hình nhà cung cấp. Trạng thái “Đã cấu hình” chỉ xác nhận có biến môi trường. Kiểm tra quyền dùng model và dữ liệu Atlas riêng khi triển khai.
+### 💬 Hội thoại & tri thức
+
+| Công cụ | Đường dẫn | Điểm nổi bật |
+| :--- | :--- | :--- |
+| **AI Chat Bot** | `/ai/chat/chat-bot` | Trò chuyện đa lượt, streaming SSE, lịch sử theo tài khoản, ghim/đổi tên, xuất Markdown/PDF, mẫu prompt |
+| **Trợ lý tri thức RAG** | `/ai/chat/rag-chat-bot` | Hỏi đáp Việt – Anh trên catalog và kho tài liệu (PDF, DOCX, CSV, JSON), trích dẫn nguồn, phân quyền phòng ban/dự án, đánh giá câu trả lời |
+| **Trợ lý lập trình** | `/ai/chat/code` | Sinh/giải thích/review mã, tô màu cú pháp, đính kèm tệp và so sánh diff |
+| **Hội thoại đa phiên** | `/ai/chat/lang-chain-chat` | Nhiều phiên độc lập với ngữ cảnh riêng, streaming và lưu lịch sử |
+| **Smart HR — JD Generator** | `/ai/chat/smart-hr` | Soạn nhiều phương án JD, chỉnh sửa từng bản, xuất DOCX/PDF, lưu thành mẫu JD |
+
+### 🖼 Hình ảnh & thị giác
+
+| Công cụ | Đường dẫn | Điểm nổi bật |
+| :--- | :--- | :--- |
+| **AI Photo Studio** | `/ai/chat/photo` | Tạo ảnh 3 kích thước (1–4 ảnh/lượt), biến thể, phóng 2×, xóa nền, lưu thư viện cá nhân |
+| **Sketch to Image** | `/ai/chat/sketch-to-image` | Vẽ phác thảo trên canvas và chuyển thành ảnh hoàn chỉnh |
+| **Object Replacement** | `/ai/chat/replace-object` | Tải ảnh, tô mask vùng cần sửa và thay vật thể theo mô tả |
+| **SAM Image Editor** | `/ai/chat/segment-inpaint` | Phân vùng vật thể bằng SlimSAM trên máy chủ, tải mask hoặc sửa vùng chọn bằng AI |
+
+### 🎙 Giọng nói & video
+
+| Công cụ | Đường dẫn | Điểm nổi bật |
+| :--- | :--- | :--- |
+| **Text to Speech (TTS)** | `/ai/chat/text-to-speech` | 3 lựa chọn giọng, đổi tốc độ, nghe trực tiếp, tải MP3, lưu thư viện |
+| **Speech to Text (STT)** | `/ai/chat/speech-recognition` | Ghi âm hoặc tải tệp ≤ 5 MB, phân biệt người nói, mốc thời gian, xuất SRT |
+| **AI Video Studio** | `/ai/chat/video` | Storyboard (Claude + Gemini TTS + GPT Image + FFmpeg) hoặc Gemini Omni; chỉnh cảnh, phụ đề, nhạc nền, xuất MP4/SRT |
+
+### 👤 Tài khoản & quản trị
+
+| Màn hình | Đường dẫn | Chức năng |
+| :--- | :--- | :--- |
+| **Bảng điều khiển** | `/ai/dashboard` | Truy cập nhanh công cụ, thư viện, sử dụng và chi phí ước tính |
+| **Tài khoản & quản trị** | `/account` | Đổi mật khẩu, quản lý phiên; admin khóa/mở khóa, đặt lại mật khẩu, thu hồi phiên, xem metrics |
+| **Quản lý tri thức** | `/ai/chat/rag-chat-bot` | Tải tài liệu, phiên bản, lập lại chỉ mục, nhóm quyền, phản hồi & đánh giá (admin) |
+| **Đăng nhập** | `/login` | Tài khoản local (scrypt) hoặc OAuth GitHub/Google có allowlist chính xác |
+
+### Điểm nhấn kỹ thuật
+
+| Khía cạnh | Nổi bật |
+| :--- | :--- |
+| **Trải nghiệm** | UI Việt/Anh, dark/light, responsive, streaming có nút dừng, lịch sử/thư viện đồng bộ giữa thiết bị, xuất Markdown/PDF/DOCX/SRT/MP4 |
+| **An toàn** | Service token timing-safe, phiên NextAuth JWT + kiểm tra phiên bản, khóa đăng nhập sai, allowlist OAuth, CSP nonce, kiểm tra định dạng tệp, audit log |
+| **Tin cậy** | Retry/backoff, circuit breaker, fallback provider tùy chọn, cache phản hồi, Zod schema + OpenAPI sinh client TypeScript |
+| **Kiểm soát chi phí** | Rate limit theo user, hạn mức ngày/tháng, ngân sách USD giữ chỗ nguyên tử trong MongoDB, báo cáo chi phí ước tính |
+| **Vận hành** | Health/readiness, `X-Request-ID`, log JSON, metrics admin, Sentry tùy chọn, backup Restic, migration, staging/rollback, GPU tùy chọn |
 
 ---
 
-## 🚀 Cài đặt nhanh
+<a id="bat-dau-nhanh"></a>
 
-### Yêu cầu hệ thống
+## 🚀 Bắt đầu nhanh
 
-| Công cụ | Phiên bản khuyến nghị | Ghi chú |
+### Yêu cầu
+
+| Công cụ | Phiên bản | Ghi chú |
 | :--- | :--- | :--- |
-| **Node.js & npm** | `>= 22.x` | Bắt buộc cho `backend` và `frontend` |
-| **Python** | `3.11` hoặc `3.12` | Dùng tạo môi trường ảo `.venv` trong `rag-service` |
-| **Tài khoản dịch vụ** | Anthropic, OpenAI, Google Gemini, MongoDB cục bộ hoặc Atlas | Chọn theo công cụ và nơi lưu dữ liệu |
+| **Node.js & npm** | `>= 22` (khuyến nghị 24) | Bắt buộc cho frontend, backend và script |
+| **Python** | `3.11` hoặc `3.12` | Tạo môi trường ảo `.venv` trong `rag-service` |
+| **MongoDB** | 7.0 hoặc Atlas | Cần cho lịch sử, thư viện, phân quyền, hạn mức và RAG đầy đủ |
+| **Tài khoản AI** | UniversalAI, Anthropic, OpenAI hoặc Gemini | Chọn theo công cụ và chính sách dữ liệu |
 
-### Bước 1 — Cài đặt thư viện (Windows PowerShell)
+### Cài đặt và tạo cấu hình
 
-Từ thư mục gốc `viet-ai-hub`:
+Chạy tại thư mục gốc dự án trên **Windows PowerShell**:
 
 ```powershell
-# 1. Cài đặt dependencies cho backend và frontend
+# 1) Cài đặt dependencies
 npm --prefix backend ci
-Set-Location frontend; npm ci; Set-Location ..
+npm --prefix frontend ci
 
-# 2. Chỉ tạo các tệp chưa tồn tại
+# 2) Tạo tệp cấu hình từ mẫu (không ghi đè tệp đã có)
 if (!(Test-Path frontend/.env.local)) { Copy-Item frontend/.env.example frontend/.env.local }
 if (!(Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
 if (!(Test-Path rag-service/.env)) { Copy-Item rag-service/.env.example rag-service/.env }
 
-# 3. Khởi tạo môi trường ảo Python 3.11 và cài đặt thư viện cho RAG Service
+# 3) Cài môi trường Python cho RAG
 Set-Location rag-service
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Set-Location ..
+
+# 4) Tạo khóa nội bộ và tài khoản đầu tiên
+npm run setup:auth
+npm run user:add -- tenban
 ```
 
 <details>
-<summary><b>🐧 Hướng dẫn cài đặt trên macOS / Linux</b></summary>
+<summary><b>🍎 macOS / Linux</b></summary>
 
 ```bash
 npm --prefix backend ci
-(cd frontend && npm ci)
+npm --prefix frontend ci
 
 cp -n frontend/.env.example frontend/.env.local
 cp -n backend/.env.example backend/.env
 cp -n rag-service/.env.example rag-service/.env
 
-cd rag-service
-python3.11 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-cd ..
-```
+python3.11 -m venv rag-service/.venv
+rag-service/.venv/bin/python -m pip install -r rag-service/requirements.txt
 
-</details>
-
----
-
-### Tạo khóa nội bộ và tài khoản
-
-Chạy tại thư mục gốc trước khi khởi động ba dịch vụ. Thay `tenban` bằng tên đăng nhập riêng.
-
-```powershell
 npm run setup:auth
 npm run user:add -- tenban
 ```
 
-Lệnh đầu bổ sung `HUB_SERVICE_TOKEN` đồng nhất vào ba tệp môi trường và tạo `NEXTAUTH_SECRET` nếu còn thiếu. Lệnh thứ hai tạo tài khoản, in mật khẩu ngẫu nhiên một lần và lưu bản băm tại `~/.viet-ai-hub/users`. Lưu mật khẩu trong trình quản lý mật khẩu. Lệnh sẽ từ chối ghi đè tài khoản đã có. Để sử dụng thư mục khác, đặt `HUB_USERS_DIR` bằng đường dẫn tuyệt đối, ngoài thư mục public, cho cả lệnh tạo tài khoản lẫn Next.js.
+</details>
 
-Mở `/login` để đăng nhập. Không có tài khoản mặc định. Chỉ bật Google hoặc GitHub nếu muốn cho phép người dùng của nhà cung cấp đó đăng nhập. Đặt `NEXTAUTH_URL` theo địa chỉ frontend thực tế và bảo vệ khóa phía máy chủ.
+`setup:auth` tạo `HUB_SERVICE_TOKEN` đồng nhất cho ba dịch vụ và `NEXTAUTH_SECRET`; `user:add` in mật khẩu ngẫu nhiên **một lần**, lưu bản băm tại `~/.viet-ai-hub/users` (hoặc `HUB_USERS_DIR`). Không có tài khoản mặc định.
 
-## ⚙️ Cấu hình môi trường
+### Cấu hình nhà cung cấp AI
 
-### Claude qua UniversalAI Gateway
+Chọn cách phù hợp; các lệnh dưới đây chạy từ thư mục gốc:
 
-Với khóa do UniversalAI cấp, mở PowerShell tại thư mục gốc và chạy
-
-```powershell
-npm run setup:gwai
-```
-
-Nếu vault cung cấp `GWAI_API_KEY` cho PowerShell, lệnh dùng biến đó. Nếu chưa có biến trên Windows, dán riêng giá trị khóa vào dòng nhập ẩn. Cách nhập ẩn lưu khóa đã mã hóa bằng Windows DPAPI tại `%LOCALAPPDATA%\VietAIHub\gwai.dpapi` cho tài khoản Windows hiện tại. Khóa cấp qua biến môi trường cần có ở mỗi lần chạy. Lệnh không đọc cấu hình cá nhân của OpenClaw.
-
-Trên Windows, nếu đã có tệp Word chỉ chứa một khóa UniversalAI dạng `sk-ant-…`, có thể dùng `npm run setup:gwai -- --from-docx "D:\thu-muc-rieng\key.docx"`. Thay đường dẫn bằng vị trí tệp của bạn. Chương trình xác thực qua gateway trước khi thay khóa lưu bằng Windows DPAPI. Tệp Word gốc vẫn chứa khóa ở dạng đọc được, nên giữ tệp ngoài dự án và hạn chế quyền truy cập.
-
-Khi xuất hiện `PASS UniversalAI Claude Messages API`, chương trình đặt `CHAT_PROVIDER=gwai`, `RAG_PROVIDER=gwai`, `IMAGE_PROVIDER=gwai`, `RAG_ROUTER=local` và `VIDEO_PROVIDER=storyboard`. Khởi động lại bằng `npm run dev` tại thư mục gốc. Cả chat và ảnh đều dùng `GWAI_API_KEY`. Phiên âm và đọc văn bản dùng Gemini.
-
-| Công cụ | Model và dữ liệu gửi đi |
-| --- | --- |
-| Chat, lập trình, đa phiên, Smart HR, tư vấn RAG | Claude Opus 4.7 qua `/v1/messages`. Có thể bao gồm lịch sử và các sản phẩm truy xuất từ MongoDB. |
-| Tạo ảnh, biến thể, phác thảo, thay vật thể | `GWAI_IMAGE_MODEL=gpt-image-2.6-flare` qua `/v1/images/generations` và `/v1/images/edits`. Ảnh gốc và mặt nạ khi chỉnh sửa được gửi cùng mô tả. |
-| Phân vùng và sửa ảnh | SlimSAM tạo mặt nạ tại máy. Chỉ khi bấm **Sửa vùng đã chọn**, ứng dụng mới gửi ảnh và mặt nạ tới nhà cung cấp ảnh. |
-| Dựng video có lời bình | Claude viết ba cảnh từ mô tả. Gemini TTS nhận lời bình. GPT Image qua UniversalAI nhận mô tả của từng ảnh. FFmpeg ghép ảnh và âm thanh trên máy chủ. |
-
-Các đường dẫn trên cùng dùng `https://1gw.gwai.cloud`. Có thể đổi riêng `IMAGE_PROVIDER=openai` trong `backend/.env` để dùng `OPENAI_TOKEN` trực tiếp cho ảnh. Lệnh `npm run check:gwai` kiểm tra Claude. Quyền tạo và sửa ảnh được kiểm tra bằng `npm run test:live`. Xem [khả năng xử lý ảnh của Claude](https://platform.claude.com/docs/en/build-with-claude/vision).
-
-Mặc định dùng `claude-opus-4-7` theo hướng dẫn UniversalAI. Để dùng Sonnet, đặt `GWAI_MODEL=claude-sonnet-4-6` trong cả `backend/.env` và `rag-service/.env` rồi kiểm tra lại bằng `npm run check:gwai`. Khi đổi khóa, cập nhật biến trong vault hoặc dùng `npm run setup:gwai -- --prompt` trên Windows để thay bản lưu mã hóa. Biến môi trường luôn được ưu tiên ở những lần chạy sau. Nếu đã gửi khóa qua chat, hãy thu hồi khóa đó tại nơi cấp và nhập khóa mới qua lời nhắc ẩn.
-
-`npm run test:gwai:mock` kiểm tra giao diện bằng phản hồi giả lập. Để kiểm tra dịch vụ thật sau khi build, chạy
-
-```powershell
-$env:VERIFY_CLAUDE='1'
-npm run test:live
-```
-
-Tìm dòng `Claude live tools passed 5/5` và tên nhà cung cấp của từng công cụ. `setup:gwai`, `check:gwai` và `test:live` gọi API có thể tính phí. Chỉ cấp `GWAI_API_KEY` cho Express và Flask khi chạy riêng hoặc trong container. Khóa gateway và khóa trực tiếp của Anthropic được quản lý độc lập.
-
-### Dựng video có lời bình
-
-Trong `rag-service/.env`, chọn `VIDEO_PROVIDER=storyboard`. Đây là chế độ do `npm run setup:gwai` thiết lập. Flask cần `GWAI_API_KEY` và `GEMINI_KEY` có quyền tổng hợp giọng nói. Cài hoặc cập nhật thư viện bằng `rag-service\.venv\Scripts\python.exe -m pip install -r rag-service/requirements.txt` trên Windows. Gói `imageio-ffmpeg` cung cấp FFmpeg. Bản cài riêng có thể đặt `IMAGEIO_FFMPEG_EXE` trỏ tới tệp thực thi có H.264 và AAC.
-
-Mở **Tạo video AI**, nhập mô tả rồi chọn **Tạo video**. Ngôn ngữ giao diện quyết định giọng đọc tiếng Việt hoặc tiếng Anh. Mỗi lượt hoàn chỉnh gọi Claude một lần, Gemini TTS một lần và GPT Image ba lần. Chi phí phát sinh theo từng yêu cầu, kể cả khi dừng chờ. Ảnh tĩnh có hiệu ứng máy quay và chuyển cảnh. Thời lượng theo lời đọc. Video MP4 1280 × 720 có tiếng và có thể tải về. Trình phát trên web có phụ đề và bản lời bình.
-
-Để dùng lại chế độ video trực tiếp ba giây, đặt `VIDEO_PROVIDER=gemini` rồi khởi động lại Flask. Chế độ này cần hạn mức riêng của Gemini Omni. Không tự chuyển nhà cung cấp khi gặp lỗi.
-
-Sau khi build, chạy `npm run test:live -- --only=video` để thử qua giao diện. Muốn lưu MP4 và phụ đề WebVTT mẫu trong đợt thử, đặt `HUB_LIVE_VIDEO_DIR` trỏ tới một thư mục trống có sẵn.
-
-### Cấu hình Claude từ vault
-
-Phần này dành cho khóa **Anthropic trực tiếp**. Với khóa UniversalAI, dùng `npm run setup:gwai` ở trên. Với khóa Anthropic cấp cho cả tổ chức, đặt `ANTHROPIC_WORKSPACE_ID` theo [hướng dẫn chọn workspace](https://platform.claude.com/docs/en/manage-claude/api-keys) cho cả hai dịch vụ.
-
-1. Tạo khóa API ở [Claude Console](https://platform.claude.com/settings/keys). Nếu đã chia sẻ khóa qua chat, hãy thu hồi khóa đó và tạo khóa mới. Lưu khóa mới vào vault với tên `ANTHROPIC_API_KEY`.
-2. Nếu vault hỗ trợ cấp biến môi trường, bật tính năng đó cho PowerShell chạy dự án. Chạy các lệnh dưới đây từ thư mục gốc. Dòng đầu chỉ in `True` hoặc `False`.
-
-```powershell
-[bool]$env:ANTHROPIC_API_KEY
-npm run setup:claude
-```
-
-Khi là `True`, chương trình dùng biến từ vault. Cần cấp biến cho mỗi terminal chạy dự án. Khi là `False` trên Windows, dán khóa vào lời nhắc ẩn của lệnh thiết lập. Sau khi xác thực thành công, cách nhập ẩn lưu khóa đã mã hóa bằng [Windows DPAPI](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.security/convertfrom-securestring) tại `%LOCALAPPDATA%\VietAIHub\anthropic.dpapi` cho tài khoản Windows hiện tại. Biến môi trường được ưu tiên nếu có cả hai.
-
-`setup:claude` gửi một yêu cầu ngắn cho mỗi model Claude đã chọn. Lệnh chỉ đổi cấu hình sau khi thấy `PASS Claude Messages API`. Lệnh không ghi khóa Claude vào các tệp `.env`. Chạy `npm run check:claude` để thử lại riêng Claude. Cả hai lệnh có thể phát sinh phí API.
-
-| Chức năng | Cấu hình sau khi thiết lập thành công |
-| --- | --- |
-| Chat, lập trình, hội thoại đa phiên, Smart HR | `CHAT_PROVIDER=anthropic` |
-| Tư vấn RAG với MongoDB | `RAG_PROVIDER=anthropic`, `RAG_ROUTER=local` |
-| Phiên âm, đọc văn bản và video | `STT_PROVIDER=gemini`, `TTS_PROVIDER=gemini`, `VIDEO_PROVIDER=gemini` |
-| Tạo và chỉnh sửa ảnh | `IMAGE_PROVIDER=openai`. SlimSAM tách vùng trên máy. |
-
-Đặt `ANTHROPIC_MODEL` ở hai dịch vụ nếu cần đổi model. Khi dùng bản mã hóa Windows, khởi động từ thư mục gốc bằng `npm run dev` và kiểm thử bằng `npm run test:live` sau khi build. Khi chạy dịch vụ riêng hoặc trong container, cấp `ANTHROPIC_API_KEY` trực tiếp cho Express và Flask từ kho bí mật của môi trường đó.
-
-### Cấu hình OpenAI, Gemini và MongoDB
-
-**[Hướng dẫn lấy khóa, chọn MongoDB cục bộ hoặc Atlas và chạy API thật](./docs/LIVE.md)**
-
-Chạy `npm run setup:ai` trong terminal riêng để nhập khóa OpenAI và Gemini bằng chế độ ẩn. Để dùng MongoDB cục bộ cho dữ liệu mẫu, chạy `npm run setup:mongo`. Lệnh này thay đích kết nối dữ liệu và trạng thái bằng hai cơ sở dữ liệu thử ở `127.0.0.1:27017`. Để giữ cấu hình Atlas, bỏ qua lệnh thiết lập cục bộ.
-
-
-Điền thông tin kết nối tương ứng vào 3 tệp cấu hình cục bộ (các tệp này đã được loại trừ trong `.gitignore`):
-
-| Tệp cấu hình | Các biến quan trọng | Mô tả |
+| Cách | Lệnh | Kết quả |
 | :--- | :--- | :--- |
-| `frontend/.env.local` | `BACKEND_URL`, `RAG_URL` | URL nội bộ server-to-server (mặc định `http://127.0.0.1:5001` và `http://127.0.0.1:5002`, không có dấu `/` cuối). |
-| `backend/.env` | `OPENAI_TOKEN`, `GEMINI_KEY`, `CHAT_PROVIDER`, `TTS_PROVIDER`, `STT_PROVIDER`, `IMAGE_PROVIDER` | Chọn Claude, OpenAI hoặc Gemini cho văn bản. Âm thanh dùng OpenAI hoặc Gemini. Ảnh dùng UniversalAI hoặc OpenAI. |
-| `rag-service/.env` | `MONGODB_URI`, `DB_NAME`, `DB_COLLECTION`, `RAG_PROVIDER`, `GEMINI_KEY`, `OPEN_AI_KEY`, `EMBEDDING_MODEL` | Claude hoặc Gemini trả lời. Đặt `RAG_ROUTER=local` để định tuyến bằng mô hình tiếng Việt, hoặc `openai` để dùng `OPEN_AI_KEY`. |
+| **UniversalAI Gateway** | `npm run setup:gwai` | Claude cho chat/RAG, GPT Image cho ảnh, storyboard video; lưu khóa mã hóa DPAPI trên Windows |
+| **Anthropic trực tiếp** | `npm run setup:claude` | Chat/RAG dùng Claude; TTS/STT dùng Gemini; ảnh dùng OpenAI; video dùng Gemini |
+| **OpenAI & Gemini** | `npm run setup:ai` | Nhập khóa ẩn và cấu hình provider mặc định |
+| **MongoDB cục bộ** | `npm run setup:mongo` | Trỏ dữ liệu/state/auth về MongoDB tại `127.0.0.1:27017` cho môi trường phát triển |
 
-> [!TIP]
-> Route Handler đọc `BACKEND_URL` và `RAG_URL` ở máy chủ khi xử lý yêu cầu. Khởi động lại dịch vụ sau khi đổi cấu hình. Mặc định mỗi người được gửi 30 yêu cầu mỗi phút vào mỗi dịch vụ. Đặt `AI_REQUESTS_PER_MINUTE` riêng ở Express và Flask để đổi hạn mức.
+- Kiểm tra nhanh: `npm run check:gwai` hoặc `npm run check:claude`. Các lệnh `setup:*`, `check:*`, `test:live` và provider thật **có thể phát sinh phí API**.
+- Đặt `HUB_AUTH_MONGODB_URI` trong `frontend/.env.local` để bật đầy đủ lịch sử, thư viện, đổi mật khẩu và quản trị; thiếu biến này ở chế độ demo, dữ liệu chỉ tồn tại tạm trong tiến trình.
+- Chi tiết OAuth, khóa trực tiếp Anthropic, workspace Anthropic, video và MongoDB Atlas: xem [Cấu hình](#cau-hinh), [docs/P2.md](./docs/P2.md) và [deploy/OPERATIONS.md](./deploy/OPERATIONS.md).
 
-### Khởi tạo dữ liệu mẫu & Vector Index cho RAG (Tuỳ chọn)
+<details>
+<summary><b>🔐 Chi tiết khóa, DPAPI và video</b></summary>
 
-Nếu bạn sử dụng tính năng **Chatbot RAG Tiếng Việt**, bạn có thể nạp bộ dữ liệu sản phẩm mẫu (giả lập) vào collection thử nghiệm trên MongoDB Atlas:
+- **UniversalAI Gateway:** `setup:gwai` ưu tiên biến `GWAI_API_KEY` có sẵn; nếu nhập ẩn trên Windows, khóa được mã hóa bằng DPAPI tại `%LOCALAPPDATA%\VietAIHub\gwai.dpapi` và không ghi vào `.env`. Có thể nhập khóa từ tệp Word chỉ chứa khóa bằng `npm run setup:gwai -- --from-docx "<đường-dẫn>"` hoặc thay bản lưu mã hóa bằng `npm run setup:gwai -- --prompt`. Đổi model (ví dụ `GWAI_MODEL=claude-sonnet-4-6`) ở cả `backend/.env` và `rag-service/.env`, sau đó kiểm tra lại bằng `npm run check:gwai`.
+- **Anthropic trực tiếp:** với khóa cấp cho tổ chức, đặt `ANTHROPIC_WORKSPACE_ID` cho cả hai dịch vụ. `setup:claude` gửi một yêu cầu ngắn cho mỗi model, chỉ đổi cấu hình sau khi thấy `PASS Claude Messages API` và lưu khóa DPAPI tại `%LOCALAPPDATA%\VietAIHub\anthropic.dpapi`. Biến môi trường luôn được ưu tiên nếu có cả hai; đổi model bằng `ANTHROPIC_MODEL`.
+- **Video:** `VIDEO_PROVIDER=storyboard` (mặc định của `setup:gwai`) cần `GWAI_API_KEY`, `GEMINI_KEY` cho TTS và FFmpeg từ gói `imageio-ffmpeg` (có thể trỏ `IMAGEIO_FFMPEG_EXE` tới bản có H.264/AAC). Chế độ `VIDEO_PROVIDER=gemini` dùng Gemini Omni và cần hạn mức riêng. Thử nhanh sau khi build bằng `npm run test:live -- --only=video`; đặt `HUB_LIVE_VIDEO_DIR` để lưu MP4/WebVTT mẫu.
 
-```powershell
-Set-Location rag-service
-.\.venv\Scripts\python.exe seed_products.py --yes
-Set-Location ..
-```
+</details>
 
-Sau khi chạy script:
-1. Mở **MongoDB Atlas → Atlas Search → Create Search Index (JSON Editor)**.
-2. Đặt tên index là **`vector_index`** trên collection đã cấu hình, với trường `embedding`, độ đo `cosine` và số chiều (`numDimensions`) đúng theo thông số mà `seed_products.py` in ra màn hình (mặc định `768` với `keepitreal/vietnamese-sbert`).
-3. Đảm bảo IP máy chạy đã được cho phép trong **Network Access** của Atlas.
-
----
-
-## ▶️ Khởi chạy & Kiểm tra
-
-### Chạy đồng thời toàn bộ hệ thống
-
-Từ thư mục gốc:
+### Khởi chạy
 
 ```powershell
 npm run dev
 ```
 
-Lệnh này kích hoạt `scripts/dev.mjs` để chạy song song cả 3 dịch vụ:
-
-| Dịch vụ | Địa chỉ cục bộ | Endpoint kiểm tra trạng thái (Health Check) |
+| Dịch vụ | Địa chỉ cục bộ | Kiểm tra |
 | :--- | :--- | :--- |
-| **Web Frontend** | `http://localhost:3000` | `http://localhost:3000/api/backend/health` |
-| **AI API Backend** | `http://127.0.0.1:5001` | `http://127.0.0.1:5001/health` |
-| **Vietnamese RAG** | `http://127.0.0.1:5002` | `http://127.0.0.1:5002/health` |
+| **Web Frontend** | `http://localhost:3000` (đăng nhập tại `/login`) | `http://localhost:3000/api/ready` |
+| **AI Backend** | `http://127.0.0.1:5001` | `http://127.0.0.1:5001/health` |
+| **RAG Service** | `http://127.0.0.1:5002` | `http://127.0.0.1:5002/health` |
 
 <details>
-<summary><b>🔧 Chạy riêng từng dịch vụ độc lập</b></summary>
+<summary><b>🔧 Chạy riêng từng dịch vụ</b></summary>
 
-- **Frontend:** `Set-Location frontend; npm run dev`
-- **Backend:** `Set-Location backend; npm run dev`
-- **RAG Service:** `Set-Location rag-service; .\.venv\Scripts\python.exe serve.py`
+- **Frontend:** `npm --prefix frontend run dev`
+- **Backend:** `npm --prefix backend run dev`
+- **RAG:** `Set-Location rag-service; .\.venv\Scripts\python.exe serve.py`
 
 </details>
 
-### Chạy bộ kiểm thử tự động
-
-```powershell
-# Từ thư mục gốc, chạy kiểm thử Backend và RAG
-npm test
-npm --prefix frontend run typecheck
-npm --prefix frontend run lint
-
-# Chỉ chạy kiểm thử RAG
-python scripts/test-rag.py
-
-# Khi cả ba dịch vụ đang chạy, mở terminal thứ hai tại thư mục gốc
-npm run test:integration
-```
-
-`npm run test:integration` chạy 42 ca kiểm tra trang Việt/Anh, trạng thái dịch vụ và yêu cầu chưa đăng nhập. Khi đã đặt `TEST_USER`, `TEST_PASSWORD` của tài khoản kiểm thử cục bộ, bộ kiểm thử chạy thêm đăng nhập và 12 ca kiểm tra đầu vào sai, tổng cộng 55 ca. Có thể đặt `TEST_BASE_URL` để đổi địa chỉ mặc định `http://localhost:3000`. Bộ này không gọi model tính phí.
-
-Để kiểm thử trình duyệt, dừng dev vì hai chế độ dùng chung `frontend/.next`. Chạy tại thư mục gốc.
-
-```powershell
-npm --prefix frontend run build
-node frontend/node_modules/playwright-core/cli.js install chromium --no-shell
-npm run test:e2e
-npm run test:claude:mock
-npm run test:gwai:mock
-```
-
-Chỉ cần cài Chromium một lần. Có thể đặt `CHROMIUM_PATH` trỏ tới tệp thực thi Chromium có sẵn để bỏ qua bước cài trình duyệt. Bộ E2E chạy bản standalone, Express và Flask trên các cổng cục bộ riêng, tạo tài khoản tạm và tự dọn sau khi chạy. Hai kịch bản bao gồm thiếu cấu hình và phản hồi mô phỏng. Bộ này dùng micro giả, không yêu cầu khóa AI hay kết nối Atlas.
-
-Để chạy frontend standalone sau khi build, dùng `npm --prefix frontend start`. Xem [hợp đồng tích hợp](./docs/INTEGRATION.md) và [kết quả kiểm thử](./docs/QA-2026-12-31.md).
+> [!TIP]
+> Cần dữ liệu mẫu cho RAG? Chạy `rag-service\.venv\Scripts\python.exe rag-service/seed_products.py --yes` (local) hoặc `import_catalog.py` (Docker), rồi tạo vector index theo hướng dẫn trong [rag-service/README.md](./rag-service/README.md).
 
 ---
 
-`npm run test:state` kiểm tra bộ nhớ dùng chung trên MongoDB. `npm run test:local` kiểm tra quyền truy cập, truy xuất dữ liệu và phân vùng ảnh thật tại máy. `npm run test:live` gọi thêm các nhà cung cấp đã có khóa, gồm tạo ảnh và video có thể tính phí. Xem [phạm vi và điều kiện chạy](./docs/LIVE.md).
+<a id="cau-hinh"></a>
 
-## 📚 Tài liệu chi tiết từng dịch vụ
+## ⚙️ Cấu hình
 
-- 🎨 **[Frontend Documentation (`frontend/README.md`)](./frontend/README.md)** — Cấu trúc App Router đa ngôn ngữ, tuỳ biến giao diện (Theme/Tailwind), bảng route UI và các lệnh phát triển.
-- ⚡ **[AI Backend Documentation (`backend/README.md`)](./backend/README.md)** — Danh sách REST API, dữ liệu mẫu, cấu hình Claude, OpenAI, Gemini và xử lý lỗi.
-- 🧠 **[Vietnamese RAG Service Documentation (`rag-service/README.md`)](./rag-service/README.md)** — Kiến trúc Semantic Router + Reflection + Vector Search, cấu hình Atlas Index và đặc tả `/api/search`.
-- 🔗 **[Integration Notes (`docs/INTEGRATION.md`)](./docs/INTEGRATION.md)** — Hợp đồng tích hợp API và danh sách kiểm tra trước khi triển khai môi trường thực tế (Production).
+Ba tệp cấu hình chính (đều nằm trong `.gitignore`):
 
-> [!WARNING]
-> Trước khi mở công khai, sử dụng HTTPS, giới hạn ngân sách ở nhà cung cấp AI, WSGI server cho Flask và mạng riêng cho hai dịch vụ phía sau. Khi chạy nhiều worker, cấu hình `HUB_STATE_MONGODB_URI` trên Express và Flask để dùng chung bộ đếm và lưu lịch sử đa phiên. Mặc định khi thiếu biến này, trạng thái chỉ nằm trong từng tiến trình.
+| Tệp | Biến quan trọng | Mô tả |
+| :--- | :--- | :--- |
+| `frontend/.env.local` | `BACKEND_URL`, `RAG_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, `HUB_SERVICE_TOKEN`, `HUB_AUTH_MONGODB_URI` | URL nội bộ, xác thực, kho dữ liệu tài khoản/hội thoại/thư viện |
+| `backend/.env` | `OPENAI_TOKEN`, `GEMINI_KEY`, `ANTHROPIC_API_KEY`, `GWAI_API_KEY`, `CHAT_PROVIDER`, `IMAGE_PROVIDER`, `TTS_PROVIDER`, `STT_PROVIDER`, `HUB_STATE_MONGODB_URI` | Provider cho chat/ảnh/âm thanh, state dùng chung, resilience |
+| `rag-service/.env` | `MONGODB_URI`, `DB_NAME`, `DB_COLLECTION`, `RAG_PROVIDER`, `RAG_ROUTER`, `VIDEO_PROVIDER`, `EMBEDDING_MODEL` | Catalog, kho tri thức, router, video, model nhúng |
+
+### Nhóm cấu hình tiêu biểu
+
+| Nhóm | Biến tiêu biểu | Ghi chú |
+| :--- | :--- | :--- |
+| **Xác thực & quyền** | `HUB_ADMIN_USERS`, `OAUTH_ALLOWED_EMAILS`, `OAUTH_ALLOWED_DOMAINS`, `HUB_USERS_DIR` | OAuth tắt nếu thiếu allowlist hợp lệ; không có tài khoản admin mặc định |
+| **Hạn mức & ngân sách** | `AI_REQUESTS_PER_MINUTE`, `HUB_DAILY_LIMIT`, `HUB_MONTHLY_LIMIT`, `HUB_MONTHLY_BUDGET_USD`, `HUB_REQUEST_CAPS_USD`, `HUB_PRICES_USD` | Hạn mức theo UTC; ngân sách giữ chỗ nguyên tử trong MongoDB |
+| **Độ bền provider** | `CHAT_TIMEOUT_MS`, `CHAT_RETRIES`, `CHAT_FALLBACK_PROVIDER`, `CHAT_BREAKER_FAILURES`, `CHAT_BREAKER_MS`, `CHAT_CACHE_SECONDS` | Chỉ áp dụng cho văn bản; không tự retry tác vụ tính phí khác |
+| **Hiệu năng RAG** | `RAG_DEVICE`, `RAG_THREADS`, `RAG_EMBEDDING_WORKERS`, `RAG_EMBEDDING_QUEUE`, `RAG_SAM_WORKERS`, `RAG_JOB_TIMEOUT_SECONDS`, `HUB_WARM_MODELS` | Hàng đợi riêng cho embedding/SlimSAM; `cuda` khi có GPU |
+| **Giám sát** | `HUB_SENTRY_DSN` | Tùy chọn; chỉ nhận HTTPS DSN của Sentry/GlitchTip |
+
+Xem đầy đủ từng biến tại [frontend/.env.example](./frontend/.env.example), [backend/.env.example](./backend/.env.example), [rag-service/.env.example](./rag-service/.env.example) và [docs/P2.md](./docs/P2.md).
+
+---
+
+<a id="kiem-thu"></a>
+
+## 🧪 Kiểm thử
+
+```powershell
+# Từ thư mục gốc: hợp đồng API, script, Express, Vitest và RAG/FFmpeg
+npm test
+
+# Chất lượng frontend
+npm --prefix frontend run lint
+npm --prefix frontend run typecheck
+npm --prefix frontend run build
+
+# Trình duyệt (cài Chromium một lần)
+npm --prefix frontend exec -- playwright-core install chromium
+npm run test:visual
+npm run test:e2e
+```
+
+| Bộ kiểm thử | Phạm vi |
+| :--- | :--- |
+| `npm run test:frontend` | Vitest + React Testing Library + axe (jsdom), hook và ngân sách |
+| `npm run test:visual` | CSP, axe và so sánh ảnh đăng nhập desktop/mobile sau khi build |
+| `npm run test:e2e` | Standalone + dịch vụ giả lập: đăng nhập, giao diện, công cụ AI |
+| `npm run test:claude:mock` / `npm run test:gwai:mock` | Kiểm tra giao diện với phản hồi Claude/GWAI giả lập, không gọi API thật |
+| `npm run test:p1` | Chromium + MongoDB cục bộ: thư viện, ACL, chi phí, tranh chấp hạn mức |
+| `npm run test:docker -- --release` | Build 3 image, kiểm tra Compose, HTTPS, tài khoản, hợp đồng HTTP (thêm `--recovery` để thử backup/restore) |
+| `npm run test:staging` | Nâng cấp staging, phục hồi khi health check lỗi, rollback |
+| `npm run test:gpu` / `npm run build:gpu` | Kiểm tra CUDA, retrieval, cache và SlimSAM trên image GPU |
+| `npm run test:migrations` | Chạy migration hai lần trên database tạm |
+| `npm run test:secrets` | Gitleaks quét lịch sử Git và nội dung thay đổi |
+| `npm run api:check` / `npm run release:check` | Đối chiếu OpenAPI/client sinh tự động và metadata phiên bản |
+| `npm run test:integration` | Kiểm tra site đang chạy (có thể dùng `test:local`, `test:live`, `test:load`) |
+| `rag-service\.venv\Scripts\python.exe rag-service/evaluate.py` | Golden set truy xuất Việt – Anh (`--answers` kiểm tra câu trả lời/trích dẫn, có phí API) |
+
+CI tại [.github/workflows/ci.yml](./.github/workflows/ci.yml) chạy lint, typecheck, test, build, ảnh giao diện, pytest + evaluation, quét bí mật, build Docker và kiểm thử staging/rollback trên mỗi pull request, push `master` và tag `v*.*.*`.
+
+---
+
+<a id="trien-khai"></a>
+
+## 📦 Triển khai production
+
+Khuyến nghị dùng **Docker Compose + Caddy** trên VPS Linux x86-64. Chỉ Caddy công bố cổng `80/443`; frontend, backend, RAG và MongoDB nằm trong mạng nội bộ. Cấu hình khởi đầu đề xuất: 4 vCPU, 8 GiB RAM, 30 GiB đĩa trống; đo lại theo lưu lượng thực tế.
+
+1. Trỏ DNS tên miền về VPS và cài Docker Engine + Docker Compose v2.
+2. Làm theo [deploy/README.md](./deploy/README.md): tạo `deploy/.env` bằng `deploy/prepare.mjs`, build image, tạo tài khoản, nạp catalog bằng `import_catalog.py` rồi khởi động:
+   ```bash
+   docker compose --env-file deploy/.env -f deploy/compose.yaml up -d --wait --wait-timeout 1200
+   ```
+3. Kiểm tra `https://<tên-miền>/api/ready`, đăng nhập và thử một yêu cầu thật cho từng công cụ trước khi mở rộng truy cập.
+
+| Nhu cầu | Lệnh / tài liệu |
+| :--- | :--- |
+| **Phát hành phiên bản** | `npm run release:check` → `npm run release:tag` → `npm run release:apply -- production v1.2.0` |
+| **Rollback** | `npm run release:rollback -- production v1.1.0` (không xóa volume/dữ liệu) |
+| **Migration MongoDB** | `npm run db:migrate -- production` |
+| **Sao lưu / phục hồi** | `node deploy/recovery.mjs backup` · `node deploy/recovery.mjs restore <SNAPSHOT_ID>`; timer systemd và Restic trong `deploy/` |
+| **GPU tùy chọn** | `RAG_DEVICE=cuda`, thêm `-f deploy/compose.gpu.yaml`, build bằng `npm run build:gpu` |
+| **Giám sát** | `/api/ready`, `/api/account/metrics` (admin), log JSON + `X-Request-ID`, `HUB_SENTRY_DSN` tùy chọn |
+
+> [!CAUTION]
+> Trước khi mở công khai, dùng HTTPS, giới hạn ngân sách tại từng nhà cung cấp AI, bảo vệ MongoDB và các API nội bộ, thực hiện backup ngoài VPS định kỳ. Chi phí hiển thị là ước tính, không thay thế hóa đơn nhà cung cấp. Quy trình nâng cấp, khôi phục và xử lý sự cố: [deploy/OPERATIONS.md](./deploy/OPERATIONS.md).
+
+---
+
+<a id="tai-lieu"></a>
+
+## 📚 Tài liệu
+
+| Tài liệu | Nội dung |
+| :--- | :--- |
+| [docs/P1.md](./docs/P1.md) | Hội thoại, SSE, biểu mẫu/tệp, kho tri thức & phân quyền, studio, thư viện, sử dụng/chi phí |
+| [docs/P2.md](./docs/P2.md) | Kiểm thử, OpenAPI, provider & ngân sách, hiệu năng RAG, GPU, staging, migration, rollback |
+| [deploy/README.md](./deploy/README.md) | Triển khai VPS Linux, Docker Compose, Caddy, nạp dữ liệu, vận hành |
+| [deploy/OPERATIONS.md](./deploy/OPERATIONS.md) | Tài khoản & quyền, OAuth, giám sát, backup Restic, khôi phục, CI |
+| [deploy/LOAD-REPORT.md](./deploy/LOAD-REPORT.md) · [deploy/reports/2027-01-01-p2.md](./deploy/reports/2027-01-01-p2.md) | Báo cáo kiểm thử tải, Docker, GPU và phục hồi |
+| [frontend/README.md](./frontend/README.md) | Kiến trúc giao diện, route, theme, i18n và lệnh phát triển |
+| [backend/README.md](./backend/README.md) | REST API, cấu hình provider, xử lý lỗi và kiểm thử |
+| [rag-service/README.md](./rag-service/README.md) | Semantic Router, reflection, vector index, RAG và media |
+| [backend/openapi.json](./backend/openapi.json) | Đặc tả OpenAPI 3.1 cho các API Express |
+| [SECURITY.md](./SECURITY.md) | Báo cáo lỗ hổng, quản lý và xoay vòng khóa |
+| [CHANGELOG.md](./CHANGELOG.md) · [LICENSE](./LICENSE) | Lịch sử phát hành và điều khoản bản quyền |
+
+---
+
+<div align="center">
+  <sub>Viet AI Hub v1.2.0 · Xây dựng cho tiếng Việt, sẵn sàng cho production.</sub>
+  <br/><br/>
+  <sub>Bản quyền thuộc về các chủ sở hữu tương ứng. Xem <a href="./LICENSE">LICENSE</a> để biết điều kiện sử dụng.</sub>
+</div>

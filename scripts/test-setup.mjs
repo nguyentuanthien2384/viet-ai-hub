@@ -141,7 +141,7 @@ test('vault setup validates both models before changing providers and never writ
   mkdirSync(file('scripts'));
   for (const path of [
     'scripts/launch.mjs', 'scripts/check-claude.mjs', 'scripts/configure-ai.py',
-    'backend/anthropic.js', 'backend/openai-client.js', 'backend/package.json',
+    'backend/stream.js', 'backend/anthropic.js', 'backend/openai-client.js', 'backend/package.json',
   ]) copyFileSync(path, file(path));
   const key = 'synthetic-credential-only';
   const backend = file('backend/.env');

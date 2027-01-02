@@ -2,6 +2,7 @@ node_modules/
 .next/
 
 global.d.ts
+src/types/ai-demos/api.generated.d.ts
 
 src/components/icon/
 src/assets

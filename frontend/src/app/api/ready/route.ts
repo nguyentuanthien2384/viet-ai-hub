@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
+import { accountsReady } from '@/server/accounts';
+import { observe } from '@/server/requests';
 
 export const dynamic = 'force-dynamic';
 
 // A load balancer needs a status, never names of missing secrets or upstream bodies.
-export async function GET() {
+async function readyResponse(requestId: string) {
 	const secret = process.env.HUB_SERVICE_TOKEN;
 	let ready = false;
 	if (secret && secret.length >= 32 && (process.env.NEXTAUTH_SECRET || '').length >= 32) {
@@ -17,7 +19,7 @@ export async function GET() {
 					const response = await fetch(`${root.replace(/\/$/, '')}/ready`, {
 						cache: 'no-store',
 						redirect: 'error',
-						headers: { 'X-Hub-Service': secret },
+						headers: { 'X-Hub-Service': secret, 'X-Request-ID': requestId },
 						signal: AbortSignal.timeout(5000),
 					});
 					return (
@@ -26,7 +28,7 @@ export async function GET() {
 					);
 				}),
 			);
-			ready = checks.every(Boolean);
+			ready = checks.every(Boolean) && (await accountsReady());
 		} catch {
 			ready = false;
 		}
@@ -38,4 +40,8 @@ export async function GET() {
 			headers: { 'Cache-Control': 'no-store' },
 		},
 	);
+}
+
+export function GET() {
+	return observe('/api/ready', readyResponse);
 }

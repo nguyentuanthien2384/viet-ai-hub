@@ -26,7 +26,10 @@ const AiErrorAlert: FC<IAiErrorAlertProps> = ({ message, service = 'backend', on
 				/>
 				<div className='space-y-1'>
 					<div className='font-semibold'>
-						{message || 'Yêu cầu chưa hoàn tất. Vui lòng kiểm tra kết nối và thử lại.'}
+						{message ||
+							(en
+								? 'Request failed. Check your connection and try again.'
+								: 'Yêu cầu chưa hoàn tất. Vui lòng kiểm tra kết nối và thử lại.')}
 					</div>
 				</div>
 			</div>

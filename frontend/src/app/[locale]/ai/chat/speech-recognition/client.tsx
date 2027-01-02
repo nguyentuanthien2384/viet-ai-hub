@@ -6,19 +6,24 @@ import PageWrapper from '@/components/layouts/PageWrapper/PageWrapper';
 import Container from '@/components/layouts/Container/Container';
 import Button from '@/components/ui/Button';
 import { postSpeechToTextApiCall } from '@/apiCalls/ai-demos/postSpeechToTextApiCall';
-import WaveSurferPlayer from '@/components/WaveSurferPlayer';
+import dynamic from 'next/dynamic';
 import useAiRequest from '@/hooks/useAiRequest';
 import Chat from '../../_common/AIChatContainer.common';
 import Message from '../../_common/AIChatItemContainer.common';
 import AiPageHeader from '../../_common/AiPageHeader.common';
 import AiErrorAlert from '../../_common/AiErrorAlert.common';
 
+import { download, srt } from '../../_common/export';
+
+const WaveSurferPlayer = dynamic(() => import('@/components/WaveSurferPlayer'), { ssr: false });
+
 const release = (stream: MediaStream) => stream.getTracks().forEach((track) => track.stop());
 const SpeechRecognitionClient = () => {
 	const en = useTranslation().i18n.language === 'en';
 	const { error, pending, run, cancel, setError } = useAiRequest();
 	const [state, setState] = useState<'idle' | 'requesting' | 'recording' | 'stopping'>('idle');
-	const [items, setItems] = useState<{ url: string; text?: string }[]>([]);
+	const [diarize, enable] = useState(false);
+	const [items, setItems] = useState<{ url: string; text?: string; subtitles?: string }[]>([]);
 	const recorder = useRef<MediaRecorder | null>(null);
 	const generation = useRef(0);
 	const urls = useRef<string[]>([]);
@@ -67,16 +72,26 @@ const SpeechRecognitionClient = () => {
 				const res = await postSpeechToTextApiCall({
 					signal,
 					dataToPost: {
+						diarize,
 						buffer: { type: 'base64', data: encoded },
 					},
 				});
-				const { text } = res.data as { text: string };
+				const { text, segments } = res.data;
 				if (!text) throw Error('Empty transcript');
-				return text;
+				const subtitles = segments
+					?.map((s, i) =>
+						[
+							String(i + 1),
+							`${srt(s.start)} --> ${srt(s.end)}`,
+							`${s.speaker}: ${s.text}`,
+						].join('\n'),
+					)
+					.join('\n\n');
+				return { text, subtitles };
 			},
-			(text) =>
+			(result) =>
 				setItems((prev) =>
-					prev.map((item) => (item.url === url ? { ...item, text } : item)),
+					prev.map((item) => (item.url === url ? { ...item, ...result } : item)),
 				),
 		).catch(() => {});
 	};
@@ -156,14 +171,62 @@ const SpeechRecognitionClient = () => {
 							<Message>
 								<WaveSurferPlayer url={item.url} container='div' />
 							</Message>
-							{item.text && <Message isAnswer content={item.text} />}
+							{item.text && (
+								<Message isAnswer content={item.text}>
+									{item.subtitles && (
+										<>
+											<details>
+												<summary>
+													{en ? 'Timestamps' : 'Mốc thời gian'}
+												</summary>
+												<pre className='whitespace-pre-wrap'>
+													{item.subtitles}
+												</pre>
+											</details>
+											<Button
+												onClick={() =>
+													download('transcript.srt', item.subtitles || '')
+												}>
+												{en ? 'Download SRT' : 'Tải SRT'}
+											</Button>
+										</>
+									)}
+								</Message>
+							)}
 						</React.Fragment>
 					))}
 					{state === 'recording' && (
 						<Message isAnswer content={en ? 'Recording...' : 'Đang ghi âm...'} />
 					)}
 				</Chat>
-				<div className='sticky bottom-4 mt-4 flex justify-center'>
+				<div className='sticky bottom-4 mt-4 flex flex-wrap items-center justify-center gap-4 rounded-xl bg-white p-3 dark:bg-zinc-900'>
+					{state === 'idle' && !pending && (
+						<>
+							<label>
+								<input
+									type='checkbox'
+									checked={diarize}
+									onChange={(e) => enable(e.target.checked)}
+								/>{' '}
+								{en
+									? 'Speaker labels, timestamps & SRT'
+									: 'Phân biệt người nói, mốc thời gian và SRT'}
+							</label>
+							<label className='cursor-pointer rounded-lg border p-2'>
+								{en ? 'Upload audio' : 'Tải âm thanh lên'} · 5 MB
+								<input
+									className='sr-only'
+									type='file'
+									accept='.wav,.mp3,.webm,.m4a,.ogg,.mp4'
+									onChange={(e) => {
+										const file = e.target.files?.[0];
+										if (file) transcribe(file);
+										e.target.value = '';
+									}}
+								/>
+							</label>
+						</>
+					)}
 					{pending && (
 						<Button onClick={cancel}>
 							{en ? 'Cancel transcription' : 'Hủy phiên âm'}
