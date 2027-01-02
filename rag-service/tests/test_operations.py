@@ -20,7 +20,9 @@ class OperationsTests(unittest.TestCase):
                 validate(json.dumps(raw))
 
     def test_model_slot_returns_after_failure(self):
-        with media._sam_slots, media._sam_slots, self.assertRaises(media.SegmentBusy):
+        from inference import Workers
+        worker = Workers('test', 1, 0)
+        with patch('inference.pool', return_value=worker), worker.slots, self.assertRaises(media.SegmentBusy):
             media.segment(None, None)
         with patch('media._infer_mask', side_effect=[ValueError(), 'mask']):
             with self.assertRaises(ValueError):

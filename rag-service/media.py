@@ -4,7 +4,8 @@ from functools import lru_cache
 from io import BytesIO
 import math
 import os
-from threading import BoundedSemaphore, Lock
+from threading import Lock
+import inference
 
 import httpx
 from PIL import Image, UnidentifiedImageError
@@ -12,15 +13,15 @@ from PIL import Image, UnidentifiedImageError
 SAM_MODEL = 'Zigeng/SlimSAM-uniform-77'
 REVISION = '79c09c1ce6b4ae51f00634ed171d9b8e888f6911'
 _sam_lock = Lock()
-_sam_slots = BoundedSemaphore(2)
-
-
-class SegmentBusy(Exception):
-    pass
+SegmentBusy = inference.Busy
 
 
 @lru_cache(maxsize=1)
 def load_sam():
+    return inference.warm('sam', _load_sam)
+
+
+def _load_sam():
     from huggingface_hub import snapshot_download
     from transformers import SamModel, SamProcessor
     from huggingface_hub.errors import LocalEntryNotFoundError
@@ -31,7 +32,7 @@ def load_sam():
             path = snapshot_download(**options)
     except LocalEntryNotFoundError:
         path = snapshot_download(**options)
-    return SamProcessor.from_pretrained(path), SamModel.from_pretrained(path).eval()
+    return SamProcessor.from_pretrained(path), SamModel.from_pretrained(path).to(inference.device()).eval()
 
 
 def read_input(body):
@@ -54,22 +55,18 @@ def read_input(body):
 
 
 def segment(image, point):
-    # One active inference and one waiter leave WSGI workers free for search and health.
-    if not _sam_slots.acquire(blocking=False):
-        raise SegmentBusy()
-    try:
-        return _infer_mask(image, point)
-    finally:
-        _sam_slots.release()
+    return inference.pool('sam').run(_infer_mask, image, point)
 
 
 def _infer_mask(image, point):
     import torch
-    with _sam_lock, torch.inference_mode():
+    # Serialize only the initial model load, not the forward pass.
+    with _sam_lock:
         processor, model = load_sam()
+    with torch.inference_mode():
         x, y = (v * (size - 1) for v, size in zip(point, image.size))
         inputs = processor(images=image, input_points=[[[[x, y]]]], return_tensors='pt')
-        output = model(**inputs)
+        output = model(**{key: value.to(model.device) for key, value in inputs.items()})
         masks = processor.post_process_masks(output.pred_masks.cpu(), inputs['original_sizes'],
                                              inputs['reshaped_input_sizes'])[0][0]
         index = output.iou_scores[0, 0].argmax().item()

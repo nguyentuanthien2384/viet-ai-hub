@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pymongo import MongoClient, ReturnDocument
 from threading import Lock
 
-from flask import jsonify, request
+from flask import g, jsonify, request
 
 _lock = Lock()
 _windows = {}
@@ -42,6 +42,7 @@ def shared_limit(uri, user, limit):
         {'$inc': {'count': 1}, '$setOnInsert': {'expiresAt': datetime.fromtimestamp(until, timezone.utc)}},
         upsert=True, return_document=ReturnDocument.AFTER)
     if row['count'] > limit:
+        g.outcome = 'quota'
         return jsonify(error='Request limit reached'), 429, {'Retry-After': str(math.ceil(until - now))}
     return None
 
@@ -78,6 +79,7 @@ def check_access():
             del _windows[uid]
         count, expiry = _windows.get(user, (0, now + 60))
         if count >= limit:
+            g.outcome = 'quota'
             return jsonify(error='Request limit reached'), 429, {'Retry-After': str(math.ceil(expiry - now))}
         _windows[user] = count + 1, expiry
     return None

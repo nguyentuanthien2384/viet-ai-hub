@@ -14,7 +14,7 @@ def verify():
         sample = rag.collection.find_one({'embedding': {'$type': 'array'}},
                                          {'title': 1, 'embedding': 1, '_id': 0})
         if not sample:
-            print('BLOCKED missing product vectors. See docs/LIVE.md.')
+            print('BLOCKED missing product vectors. See rag-service/README.md.')
             return False
         results = rag.vector_search(sample['title'], 5)
         if not results or not any(d.get('title') == sample['title'] for d in results):

@@ -1,6 +1,5 @@
 """Claude Messages API adapter for Gemini-style RAG turns."""
 import os
-import re
 from types import SimpleNamespace
 
 import httpx
@@ -40,8 +39,4 @@ class ClaudeAdapter:
                          if block.get('type') == 'text' and isinstance(block.get('text'), str)).strip()
         if not text:
             raise ValueError('Empty Claude response')
-        if os.getenv('E2E_MODE') == 'live':
-            reported = str(data.get('model', ''))
-            print('Video Claude response' if schema else 'RAG Claude response', 'gwai' if gateway else 'anthropic',
-                  reported if re.fullmatch(r'claude-[a-z0-9.-]{3,40}', reported) else 'unspecified', flush=True)
         return SimpleNamespace(text=text)

@@ -16,6 +16,7 @@ class ClaudeTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.client = serve.app.test_client()
+        self.client.environ_base['HTTP_X_HUB_SERVICE'] = 't' * 42
 
     def test_search_is_independent_from_video_and_openai(self):
         health = self.client.get('/health').json

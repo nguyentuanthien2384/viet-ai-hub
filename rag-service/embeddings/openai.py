@@ -27,7 +27,9 @@ class OpenAIEmbedding(APIBaseEmbedding):
         
         try:
             self.client = openai.Client(
-                base_url=self.baseUrl, api_key=self.apiKey, organization=self.orgId 
+                base_url=self.baseUrl,
+                api_key=self.apiKey,
+                organization=self.orgId,
             )
         except Exception as e:
             raise ValueError(
