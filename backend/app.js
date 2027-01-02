@@ -7,10 +7,13 @@ import cors from 'cors';
 import { provider } from './providers.js';
 import { requireAccess, validServiceToken } from './access.js';
 import { closeState, stateReady } from './shared-state.js';
+import { observe, metrics } from './observability.js';
 import aiDemoController from './controllers/aiDemo.controller.js';
 
 const app = express();
 app.disable('x-powered-by');
+app.use(observe);
+app.get('/metrics', metrics);
 app.use(compression({ level: 1 }));
 app.use(cors({ origin: process.env.CORS_ORIGIN || 'http://localhost:3000' }));
 app.get('/', (_req, res) => res.send('Viet AI Hub AI API is online!'));
@@ -19,6 +22,9 @@ function configuration() {
     if ((process.env.HUB_SERVICE_TOKEN || '').length < 32) missing.push('HUB_SERVICE_TOKEN');
     const providers = { chat: provider('CHAT'), tts: provider('TTS'), stt: provider('STT'), image: provider('IMAGE') };
     const keys = { openai: 'OPENAI_TOKEN', gemini: 'GEMINI_KEY', anthropic: 'ANTHROPIC_API_KEY', gwai: 'GWAI_API_KEY' };
+    const fallback = process.env.CHAT_FALLBACK_PROVIDER;
+    if (fallback && !Object.hasOwn(keys, fallback)) missing.push('CHAT_FALLBACK_PROVIDER');
+    else if (fallback) providers.fallback = fallback;
     for (const name of new Set(Object.values(providers))) {
         if (!process.env[keys[name]]?.trim()) missing.push(keys[name]);
     }
@@ -33,10 +39,13 @@ app.get('/ready', async (req, res) => {
     } catch { /* Readiness never includes provider or database details. */ }
     return res.status(503).json({ ready: false });
 });
-app.get('/health', (_req, res) => {
+app.get('/health', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!validServiceToken(req)) return res.json({ status: 'ok', service: 'backend' });
     const { providers, missing } = configuration();
     res.json({
         providers,
+        image_seed: process.env.IMAGE_SUPPORTS_SEED === '1',
         status: 'ok',
         service: 'backend',
         configured: missing.length === 0,
@@ -72,15 +81,19 @@ app.use('/ai-demos', requireAccess, (req, res, next) => {
     reserved += size;
     res.once('close', () => { active--; reserved -= size; });
     if (['/generate-image', '/generate-image-variation', '/sketch-to-image', '/replace-object'].includes(req.path)) {
-        provider('IMAGE');
+        res.set('X-AI-Provider',provider('IMAGE'));
+    } else {
+        const feature = { '/audio': 'TTS', '/speech-to-text': 'STT' }[req.path] || 'CHAT';
+        res.set('X-AI-Provider', provider(feature));
     }
     next();
-}, express.json({ limit: '20mb' }), aiDemoController);
+}, express.json({ limit: '20mb', inflate: false }), aiDemoController);
 app.use((err, _req, res, _next) => res.status(err.status || 500).json({ error: 'Request failed' }));
 
 if (path.resolve(process.argv[1] || '') === fileURLToPath(import.meta.url)) {
     const port = Number(process.env.PORT || 5001);
-    const server = app.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`AI backend listening on port ${port}`));
+    const server = app.listen(port, process.env.HOST || '127.0.0.1', () =>
+        console.log(JSON.stringify({ event: 'listening', service: 'backend', port })));
     const shutdown = () => {
         if (draining) return;
         draining = true;

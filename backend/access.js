@@ -27,7 +27,10 @@ export async function requireAccess(req, res, next) {
     if (sharedStateEnabled()) {
         try {
             const retry = await consumeQuota(user, now, limit);
-            if (retry) return res.set('Retry-After', String(retry)).status(429).json({ error: 'Request limit reached' });
+            if (retry) {
+                res.locals.outcome = 'quota';
+                return res.set('Retry-After', String(retry)).status(429).json({ error: 'Request limit reached' });
+            }
             req.hubUser = user;
             return next();
         } catch {
@@ -37,6 +40,7 @@ export async function requireAccess(req, res, next) {
     for (const [id, bucket] of windows) if (bucket.until <= now) windows.delete(id);
     const bucket = windows.get(user) || { count: 0, until: now + minute };
     if (bucket.count >= limit) {
+        res.locals.outcome = 'quota';
         res.set('Retry-After', String(Math.ceil((bucket.until - now) / 1000)));
         return res.status(429).json({ error: 'Request limit reached' });
     }
