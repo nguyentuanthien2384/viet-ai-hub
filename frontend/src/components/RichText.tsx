@@ -7,7 +7,7 @@ import React, {
 	useMemo,
 	useState,
 } from 'react';
-import isHotkey from 'is-hotkey';
+import { isHotkey } from 'is-hotkey';
 import { Editable, Slate, withReact } from 'slate-react';
 import { createEditor, Descendant } from 'slate';
 import { withHistory } from 'slate-history';
@@ -185,17 +185,12 @@ const RichText: FC<IRichTextProps> = (props) => {
 					placeholder={placeholder}
 					spellCheck
 					onKeyDown={(event) => {
-						// eslint-disable-next-line no-restricted-syntax
-						for (const hotkey in HOTKEYS) {
-							// eslint-disable-next-line @typescript-eslint/no-unsafe-argument
-							if (isHotkey(hotkey, event as never)) {
+						Object.entries(HOTKEYS).forEach(([hotkey, mark]) => {
+							if (isHotkey(hotkey, event)) {
 								event.preventDefault();
-								// @ts-ignore
-								// eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-								const mark = HOTKEYS[hotkey];
 								toggleMark(editor, mark);
 							}
-						}
+						});
 					}}
 					onFocus={() => setIsFocused(true)}
 					onBlur={() => setIsFocused(false)}
