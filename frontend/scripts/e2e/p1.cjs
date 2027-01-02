@@ -124,16 +124,28 @@ browse(async (p, ctx) => {
 		await download('Tải tệp', '42');
 		await p.goto('/ai/chat/photo');
 		await btn('Thư viện cá nhân').waitFor();
+		await p.locator('main select').first().selectOption('1536x1024');
 		await p.locator('main select').last().selectOption('2');
 		await submit('QA image');
-		await p.locator('main img[src^="data:image"]').nth(1).waitFor();
+		const checkGallery = async () => {
+			const photos = p.locator('main img[src^="data:image"]');
+			await photos.nth(1).waitFor();
+			for (const photo of [photos.first(), photos.nth(1)]) {
+				const size = await photo.evaluate(async (img) => {
+					await img.decode();
+					return [img.naturalWidth, img.naturalHeight];
+				});
+				assert.deepEqual(size, [1536, 1024]);
+			}
+		};
+		await checkGallery();
 		await p.reload();
 		await btn('Thư viện cá nhân').click();
 		await p
 			.getByRole('button', { name: /QA image/ })
 			.first()
 			.click();
-		await p.locator('main img[src^="data:image"]').nth(1).waitFor();
+		await checkGallery();
 		await p.goto('/ai/chat/text-to-speech');
 		await btn('Thư viện cá nhân').waitFor();
 		await p.locator('main select').last().selectOption('1.2');

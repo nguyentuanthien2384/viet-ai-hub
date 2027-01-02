@@ -5,6 +5,7 @@ const message = z.strictObject({ role: z.enum(['user', 'assistant', 'system']), 
 const messages = z.array(message).min(1).max(100);
 const answer = z.object({ role: z.literal('assistant'), content: z.string() });
 const base64 = z.string().min(1).max(18000000);
+export const photoSize = z.enum(['1024x1024', '1536x1024', '1024x1536']);
 const image = z.object({ b64_json: z.string(), images: z.array(z.string()).optional() });
 const edit = image.extend({ image: z.string() });
 const sessionId = text(64);
@@ -27,10 +28,12 @@ export const contracts = {
         z.object({ generated_sequences: z.array(z.object({ _id: z.string(), content: z.string() })).length(2) }), true),
     'generate-image': contract(z.strictObject({
         prompt: text(), count: z.int().min(1).max(4).optional(),
-        size: z.enum(['1024x1024', '1536x1024', '1024x1536']).optional(),
+        size: photoSize.optional(),
         seed: z.int().min(0).max(2147483647).optional(),
     }), image),
-    'generate-image-variation': contract(z.strictObject({ base64, action: z.literal('remove').optional() }), image),
+    'generate-image-variation': contract(z.strictObject({
+        base64, action: z.literal('remove').optional(), size: photoSize.optional(),
+    }), image),
     'sketch-to-image': contract(z.strictObject({ base64, prompt: z.string().max(2000).optional() }), edit),
     'replace-object': contract(z.strictObject({ base64Original: base64, base64Masked: base64.optional(), prompt: text(2000) }), edit),
     audio: contract(z.strictObject({

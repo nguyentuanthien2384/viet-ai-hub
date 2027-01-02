@@ -209,6 +209,8 @@ async function start() {
 				}, data);
 				console.log('Decoded', label, decoded);
 				assert.ok(decoded.width > 100 && decoded.height > 100);
+				if (label === 'generate-image')
+					assert.deepEqual([decoded.width, decoded.height], [1024, 1024]);
 				// Only save synthetic image results when the tester requests a local review.
 				if (process.env.HUB_LIVE_IMAGE_DIR) {
 					const bytes = Buffer.from(data, 'base64');

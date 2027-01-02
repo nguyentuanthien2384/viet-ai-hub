@@ -376,6 +376,8 @@ export interface operations {
                     base64: string;
                     /** @constant */
                     action?: "remove";
+                    /** @enum {string} */
+                    size?: "1024x1024" | "1536x1024" | "1024x1536";
                 };
             };
         };

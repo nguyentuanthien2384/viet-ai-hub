@@ -1,10 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import { requestImage } from '../images.js';
 import { openaiRequest } from '../openai-client.js';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
 const success = () => Response.json({ data: [{ b64_json: png }] });
+const respond = (...images) => Response.json({ data: images.map(b64_json => ({ b64_json })) });
+
+async function sample(width, height, format = 'png', background = 'red') {
+    const bytes = await sharp({ create: { width, height, channels: 4, background } })
+        .toFormat(format).toBuffer();
+    return bytes.toString('base64');
+}
+
+async function dimensions(encoded) {
+    const { info } = await sharp(Buffer.from(encoded, 'base64')).raw().toBuffer({ resolveWithObject: true });
+    return [info.width, info.height];
+}
 
 test.beforeEach(() => {
     Object.assign(process.env, {
@@ -29,8 +42,61 @@ test('generation selects a single isolated provider and requests base64 on the g
             assert.equal(body.n, 1);
             return success();
         });
-        assert.deepEqual(result, { b64_json: png });
+        assert.deepEqual(await dimensions(result.b64_json), [1024, 1024]);
+        assert.equal(result.images, undefined);
     }
+});
+
+test('Photo Studio normalizes all three sizes without another provider request', async () => {
+    const source = await sample(1254, 1254);
+    for (const [width, height] of [[1024, 1024], [1536, 1024], [1024, 1536]]) {
+        const size = width + 'x' + height;
+        let calls = 0;
+        const result = await requestImage({ prompt: 'test', size }, async (_, options) => {
+            calls++;
+            assert.equal(JSON.parse(options.body).size, size);
+            return respond(source);
+        });
+        assert.equal(calls, 1);
+        assert.deepEqual(await dimensions(result.b64_json), [width, height]);
+    }
+});
+
+test('normalizes every batch member and preserves an already correct image byte for byte', async () => {
+    const matching = await sample(1536, 1024, 'jpeg');
+    const small = await sample(64, 64, 'webp');
+    const result = await requestImage({ prompt: 'test', size: '1536x1024', count: 3 },
+        async () => respond(png, matching, small));
+    assert.equal(result.images.length, 3);
+    assert.equal(result.b64_json, result.images[0]);
+    assert.equal(result.images[1], matching);
+    for (const encoded of result.images) {
+        assert.deepEqual(await dimensions(encoded), [1536, 1024]);
+    }
+});
+
+test('an explicit variation size crops centrally without stretching or losing transparency', async () => {
+    const source = await sharp({ create: { width: 600, height: 400, channels: 4, background: 'transparent' } })
+        .composite([{ input: { create: { width: 200, height: 200, channels: 4, background: 'red' } } }])
+        .png().toBuffer();
+    const result = await requestImage({ source: png, prompt: 'remove', transparent: true, size: '1024x1024' },
+        async () => respond(source.toString('base64')));
+    const image = sharp(Buffer.from(result.b64_json, 'base64'));
+    assert.deepEqual(await dimensions(result.b64_json), [1024, 1024]);
+    const { info } = await image.trim({ threshold: 20 }).toBuffer({ resolveWithObject: true });
+    assert.equal(info.channels, 4);
+    assert.ok(Math.abs(info.width - 512) <= 4 && Math.abs(info.height - 512) <= 4);
+    assert.ok(Math.abs(info.trimOffsetLeft + 256) <= 2 && Math.abs(info.trimOffsetTop + 256) <= 2);
+});
+
+test('rejects corrupt provider data and unsupported sizes without a second call', async () => {
+    await assert.rejects(requestImage({ prompt: 'x', size: '500x500' }, assert.fail), { status: 400 });
+    let calls = 0;
+    await assert.rejects(requestImage({ prompt: 'x' }, async () => {
+        calls++;
+        return respond(png.slice(0, 24));
+    }), { status: 502, code: 'PROVIDER_INCOMPLETE' });
+    assert.equal(calls, 1);
 });
 
 test('edits send the original and optional transparent mask as separate multipart files', async () => {

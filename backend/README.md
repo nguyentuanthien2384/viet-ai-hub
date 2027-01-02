@@ -130,7 +130,7 @@ Chạy `npm run setup:auth` từ thư mục gốc. Next.js xác minh phiên và 
 | Phương thức | Đường dẫn | Payload đầu vào (JSON) | Phản hồi thành công (`200 OK`) |
 | :---: | :--- | :--- | :--- |
 | `POST` | `/ai-demos/chat` | `{ "questions": [{ "role": "user", "content": "..." }] }` | `{ "role": "assistant", "content": "..." }` |
-| `POST` | `/ai-demos/generate-image` | `{ "prompt": "Mô tả hình ảnh..." }` | `{ "b64_json": "<chuỗi_base64>" }` |
+| `POST` | `/ai-demos/generate-image` | `{ "prompt": "Mô tả hình ảnh...", "size": "1536x1024" }` | `{ "b64_json": "<chuỗi_base64>" }` |
 | `POST` | `/ai-demos/generate-image-variation` | `{ "base64": "<chuỗi_ảnh_base64>" }` | `{ "b64_json": "<chuỗi_base64>" }` |
 | `POST` | `/ai-demos/audio` | `{ "question": "Văn bản cần đọc..." }` | `{ "audio": { "type": "Buffer", "data": [...] } }` |
 | `POST` | `/ai-demos/speech-to-text` | `{ "buffer": { "type": "Buffer", "data": [...] } }` | `{ "text": "Nội dung văn bản nhận diện..." }` |
@@ -138,6 +138,8 @@ Chạy `npm run setup:auth` từ thư mục gốc. Next.js xác minh phiên và 
 | `POST` | `/ai-demos/generate-jd` | `{title,lang}` | `{generated_sequences}` |
 | `POST` | `/ai-demos/replace-object` | `{base64Original, base64Masked, prompt}` | `{b64_json,image}` |
 | `POST` | `/ai-demos/sketch-to-image` | `{base64,prompt}` | `{b64_json,image}` |
+
+AI Photo Studio hỗ trợ `1024x1024` (mặc định khi tạo ảnh), `1536x1024` và `1024x1536`. Nếu ảnh trả về khác kích thước đã chọn, backend dùng Sharp để thu phóng theo tỷ lệ và cắt ở giữa khung hình. Quy tắc này áp dụng cho từng ảnh trong lô và cho biến thể có truyền `size`. Các thao tác chỉnh sửa không truyền `size` giữ nguyên kích thước do nhà cung cấp trả về.
 
 Phân vùng và tạo video do Flask xử lý qua `/api/rag/segment-data` và `/api/rag/video`. Xem [cấu hình thật](../rag-service/README.md).
 

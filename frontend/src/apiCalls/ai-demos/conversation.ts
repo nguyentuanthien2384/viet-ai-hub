@@ -42,7 +42,7 @@ export async function requestAnswer(
 		case 'photo': {
 			const res = source
 				? await generateImageVariationApiCall({
-						dataToPost: { base64: source, action },
+						dataToPost: { base64: source, action, size },
 						signal,
 					})
 				: await generateImageApiCall({

@@ -1,6 +1,10 @@
 import { ApiError, decodeBase64, openaiRequest } from './openai-client.js';
 import { provider } from './providers.js';
+import { photoSize } from './contracts.js';
 import { imageSize } from 'image-size';
+import sharp from 'sharp';
+
+const maxPixels = 16_777_216;
 
 function imageType(bytes) {
     if (bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a') return 'png';
@@ -21,7 +25,7 @@ function upload(source) {
     }
     try {
         const { width, height } = imageSize(bytes);
-        if (width && height && Math.max(width, height) <= 8192 && width * height <= 16777216)
+        if (width && height && Math.max(width, height) <= 8192 && width * height <= maxPixels)
             return { bytes, type, width, height };
     } catch { /* reject malformed image metadata below */ }
     throw new ApiError(400, 'Invalid image dimensions');
@@ -42,6 +46,22 @@ function editForm(model, prompt, source, mask) {
     return form;
 }
 
+async function fitPhoto(encoded, width, height) {
+    try {
+        const image = sharp(Buffer.from(encoded, 'base64'), { limitInputPixels: maxPixels });
+        const meta = await image.metadata();
+        if (meta.width === width && meta.height === height && (meta.orientation ?? 1) === 1) {
+            return encoded;
+        }
+        const bytes = await image.autoOrient()
+            .resize(width, height, { fit: 'cover', position: 'centre' })
+            .toBuffer();
+        return bytes.toString('base64');
+    } catch {
+        throw new ApiError(502, 'Invalid provider image', 'PROVIDER_INCOMPLETE');
+    }
+}
+
 export async function requestImage(input, fetcher = fetch) {
     const engine = provider('IMAGE');
     const gateway = engine === 'gwai';
@@ -50,7 +70,7 @@ export async function requestImage(input, fetcher = fetch) {
     const edit = Object.hasOwn(input, 'source');
     const path = edit ? 'images/edits' : 'images/generations';
     const { size = '1024x1024', count = 1, seed } = input;
-    if (!['1024x1024','1536x1024','1024x1536'].includes(size) || ![1,2,3,4].includes(count) ||
+    if (!photoSize.options.includes(size) || ![1,2,3,4].includes(count) ||
         (seed !== undefined && (!Number.isSafeInteger(seed) || seed < 0 || seed > 2147483647))) {
         throw new ApiError(400, 'Invalid image options');
     }
@@ -63,11 +83,19 @@ export async function requestImage(input, fetcher = fetch) {
         else payload.response_format = 'b64_json';
     }
     const result = await openaiRequest(path, payload, { gateway, fetcher });
-    const images = result?.data?.map(item => item?.b64_json);
+    const images = Array.isArray(result?.data) && result.data.map(item => item?.b64_json);
     if (!images || images.length !== count || images.some(b64 => typeof b64 !== 'string' ||
         b64.length > 24000000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64) ||
         !imageType(Buffer.from(b64.slice(0, 32), 'base64')))) {
         throw new ApiError(502, 'Missing or invalid image data', 'PROVIDER_INCOMPLETE');
+    }
+    // Only Photo Studio requests a target size. Leave other edits on their original canvas.
+    if (!edit || input.size !== undefined) {
+        const [width, height] = size.split('x').map(Number);
+        // Decode one image at a time to limit peak memory for batches.
+        for (let i = 0; i < images.length; i++) {
+            images[i] = await fitPhoto(images[i], width, height);
+        }
     }
     return count === 1 ? { b64_json: images[0] } : { b64_json: images[0], images };
 }
