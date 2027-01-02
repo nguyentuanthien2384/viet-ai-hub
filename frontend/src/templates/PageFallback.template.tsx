@@ -37,7 +37,7 @@ const PageFallbackTemplate = () => {
 								<div className='invisible'>Loading...</div>
 							</Card>
 						</div>
-						<div className='col-span-3 '>
+						<div className='col-span-3'>
 							<Card className='h-[15vh] animate-pulse'>
 								<div className='invisible'>Loading...</div>
 							</Card>
