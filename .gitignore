@@ -97,7 +97,11 @@ lerna-debug.log*
 **/uploads/
 
 # --- Local / Internal Documentation ---
-/docs/
+/docs/*
+!/docs/P1.md
+!/docs/P2.md
+!/docs/assets/
+!/docs/assets/**
 
 # --- OS & Editor / IDE Files ---
 **/.DS_Store

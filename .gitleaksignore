@@ -1,0 +1,2 @@
+# Reference to self.apiKey in an SDK constructor, no literal credential.
+9a717eda62958a7536cd28a0dee6f994c0d9a05b:rag-service/embeddings/openai.py:generic-api-key:30

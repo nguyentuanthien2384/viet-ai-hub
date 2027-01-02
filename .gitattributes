@@ -1,0 +1,3 @@
+.githooks/* text eol=lf
+backend/openapi.json text eol=lf
+frontend/src/types/ai-demos/api.generated.d.ts text eol=lf
