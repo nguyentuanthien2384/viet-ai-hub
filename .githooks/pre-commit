@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+git diff --cached --check
+node scripts/scan-secrets.mjs --staged
+if ! git diff --cached --quiet -- backend frontend/src/types/ai-demos/api.generated.d.ts; then
+  npm run api:check
+  npm --prefix backend test
+fi
+if ! git diff --cached --quiet -- frontend; then
+  npm run test:frontend
+fi
+if ! git diff --cached --quiet -- rag-service; then
+  python scripts/test-rag.py
+fi
