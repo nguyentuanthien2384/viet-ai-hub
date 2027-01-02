@@ -1,5 +1,5 @@
 import { chatCompletion } from '../../providers.js';
-import { ApiError, handler, requireText } from '../../openai-client.js';
+import { ApiError, handler, requireText, validateMessages } from '../../openai-client.js';
 
 import { acquireChat, resetChat, sharedStateEnabled } from '../../shared-state.js';
 
@@ -32,7 +32,7 @@ export function clearSessionStore() {
 }
 
 export function createLangChainChatHandler(fetcher = fetch) {
-    return handler(async ({ sessionId, message, reset }, owner) => {
+    return handler(async ({ sessionId, message, reset, history }, owner, stream, context) => {
         if (!owner) throw new ApiError(401, 'Authentication required');
         const id = requireText(sessionId, 64);
         const key = `${owner}:${id}`;
@@ -52,15 +52,22 @@ export function createLangChainChatHandler(fetcher = fetch) {
         }
 
         const userMsg = { role: 'user', content: message.content.trim() };
+        // A restored thread can outlive the ephemeral lock/session. Never trust client system roles.
+        if (history !== undefined && (!Array.isArray(history) || history.length > MAX_HISTORY ||
+            (history.length && (!validateMessages(history) ||
+            history.some((m, i) => m.role !== (i % 2 ? 'assistant' : 'user')) || history.length % 2)))) {
+            throw new ApiError(400, 'Invalid session history');
+        }
         const session = sharedStateEnabled() ? await acquireChat(key, SESSION_TTL) : openSession(key);
         try {
+            if (history) session.history = history.map(({role,content}) => ({role,content}));
             const messages = [
                 { role: 'system', content: SYSTEM_PROMPT },
                 ...session.history,
                 userMsg,
             ];
 
-            const assistantMsg = await chatCompletion(messages, fetcher);
+            const assistantMsg = await chatCompletion(messages, fetcher, stream, context);
             session.history = [...session.history, userMsg, assistantMsg].slice(-MAX_HISTORY);
             return assistantMsg;
         } finally {

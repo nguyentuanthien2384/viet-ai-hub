@@ -1,3 +1,5 @@
+import { channel, readStream } from './stream.js';
+
 export class ApiError extends Error {
     constructor(status, message, code) { super(message); this.status = status; this.code = code; }
 }
@@ -30,6 +32,7 @@ export function providerError(provider, status, details = {}) {
     }
     if (status === 429 || reason === 'rate_limit_exceeded') return new ApiError(429, 'Provider rate limit reached', 'PROVIDER_RATE_LIMIT');
     if ([401, 403].includes(status)) return new ApiError(502, 'Provider authorization failed', 'PROVIDER_ACCESS');
+    if ([500, 502, 503, 504, 529].includes(status)) return new ApiError(502, 'Provider unavailable', 'PROVIDER_BUSY');
     return new ApiError(502, `AI provider rejected request (${status})`);
 }
 
@@ -43,11 +46,12 @@ export function requireText(value, max = 20000) {
 }
 export function decodeBase64(value) {
     if (typeof value !== 'string' || !value || value.length > 18000000) throw new ApiError(400, 'Invalid image');
-    const encoded = value.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, '');
-    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length % 4 === 1) throw new ApiError(400, 'Invalid base64');
-    return Buffer.from(encoded, 'base64');
+    const encoded = value.replace(/^data:image\/(png|jpeg|webp);base64,/, '');
+    const bytes = Buffer.from(encoded, 'base64');
+    if (!bytes.length || bytes.toString('base64') !== encoded) throw new ApiError(400, 'Invalid base64');
+    return bytes;
 }
-export async function openaiRequest(path, payload, { binary = false, fetcher = fetch, gateway = false } = {}) {
+export async function openaiRequest(path, payload, { binary = false, fetcher = fetch, gateway = false, stream } = {}) {
     if (gateway && !['images/generations', 'images/edits'].includes(path)) {
         throw new ApiError(503, 'Unsupported UniversalAI route');
     }
@@ -62,20 +66,54 @@ export async function openaiRequest(path, payload, { binary = false, fetcher = f
             method: 'POST', redirect: 'error',
             headers: { Authorization: 'Bearer ' + token, ...(gateway && { 'User-Agent': 'curl/8.7.1' }),
                 ...(!multipart && { 'Content-Type': 'application/json' }) },
-            body: multipart ? payload : JSON.stringify(payload), signal: AbortSignal.timeout(gateway ? 210000 : 110000)
+            body: multipart ? payload : JSON.stringify(payload), signal: stream ? AbortSignal.any([stream.signal, AbortSignal.timeout(110000)]) : AbortSignal.timeout(gateway ? 210000 : 110000)
         });
     } catch { throw new ApiError(502, 'AI provider connection failed', 'PROVIDER_CONNECTION'); }
     if (!response.ok) {
         const body = await response.json().catch(() => ({}));
         throw providerError(gateway ? 'gwai' : 'openai', response.status, body?.error);
     }
+    if (stream && response.headers.get('content-type')?.includes('text/event-stream')) {
+        const content = await readStream(response, stream, 'openai');
+        return { choices: [{ message: { content } }] };
+    }
     if (binary) return Buffer.from(await response.arrayBuffer());
     return response.json().catch(() => { throw new ApiError(502, 'Invalid AI response', 'PROVIDER_INCOMPLETE'); });
 }
 export const handler = (fn) => async (req, res) => {
-    try { res.json(await fn(req.body || {}, req.hubUser)); }
+    const stream = req.get?.('Accept') === 'text/event-stream' && ['/chat', '/generate-jd', '/lang-chain-chat'].includes(req.path)
+        ? channel(req, res) : undefined;
+    const controller = new AbortController();
+    res.once?.('close', () => controller.abort());
+    try {
+        const result = await fn(req.body || {}, req.hubUser, stream, {
+            signal: controller.signal,
+            owner: req.hubUser,
+            route: req.path,
+            select(engine, cached) {
+                res.set?.('X-AI-Provider', engine);
+                if (cached) res.set?.('X-AI-Cache', 'hit');
+            },
+        });
+        if (!res.headersSent) {
+            const text = result?.content || result?.text || result?.generated_sequences?.map(j => j.content).join('') || '';
+            res.set?.('X-Output-Chars', String(text.length));
+            return res.json(result);
+        }
+        stream.emit({ metrics: { ...stream.usage, chars:stream.chars } });
+        stream.emit({ done: result, usage: stream.usage });
+        res.end();
+    }
     catch (err) {
+        if (res.headersSent && stream) {
+            res.locals.outcome = 'provider_error';
+            stream.emit({ error: true, code: err.code || 'PROVIDER_INCOMPLETE' });
+            return res.end();
+        }
         if (!(err instanceof ApiError)) return res.status(500).json({ error: 'Unexpected server error' });
+        if (res.locals && ([402, 429, 502].includes(err.status) || err.code?.startsWith('PROVIDER_'))) {
+            res.locals.outcome = 'provider_error';
+        }
         res.status(err.status).json({ error: err.message, ...(err.code && { code: err.code }) });
     }
 };

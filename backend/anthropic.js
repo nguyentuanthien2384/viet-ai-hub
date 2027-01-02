@@ -1,9 +1,10 @@
+import { readStream } from './stream.js';
 import { ApiError, providerError } from './openai-client.js';
 
 export const defaultClaudeModel = 'claude-haiku-5-5';
 export const defaultGwaiModel = 'claude-opus-4-7';
 
-export async function claudeText(messages, { fetcher = fetch, schema, maxTokens = 4096, model,
+export async function claudeText(messages, { fetcher = fetch, stream, schema, maxTokens = 4096, model,
     provider = 'anthropic', workspace = process.env.ANTHROPIC_WORKSPACE_ID } = {}) {
     if (!['anthropic', 'gwai'].includes(provider)) throw new ApiError(503, 'Unknown Claude provider');
     const gateway = provider === 'gwai';
@@ -27,6 +28,7 @@ export async function claudeText(messages, { fetcher = fetch, schema, maxTokens 
         model: model || (gateway ? process.env.GWAI_MODEL || defaultGwaiModel
             : process.env.ANTHROPIC_MODEL || defaultClaudeModel),
         max_tokens: maxTokens,
+        ...(stream && { stream: true }),
         ...(system && { system }),
         messages: turns,
         ...(schema && { output_config: { format: { type: 'json_schema', schema } } }),
@@ -34,11 +36,14 @@ export async function claudeText(messages, { fetcher = fetch, schema, maxTokens 
     let response;
     try {
         response = await fetcher(url, {
-            method: 'POST', redirect: 'error', signal: AbortSignal.timeout(105000),
+            method: 'POST', redirect: 'error', signal: stream ? AbortSignal.any([stream.signal, AbortSignal.timeout(105000)]) : AbortSignal.timeout(105000),
             headers: { ...headers, 'content-type': 'application/json' },
             body: JSON.stringify(payload),
         });
     } catch { throw new ApiError(502, 'Claude connection failed', 'PROVIDER_CONNECTION'); }
+    if (stream && response.ok && response.headers.get('content-type')?.includes('text/event-stream')) {
+        return (await readStream(response, stream, provider)).trim();
+    }
     const data = await response.json().catch(() => null);
     if (!response.ok) {
         const error = providerError(provider, response.status, data?.error);
@@ -52,9 +57,5 @@ export async function claudeText(messages, { fetcher = fetch, schema, maxTokens 
     const text = data.content.filter(b => b?.type === 'text' && typeof b.text === 'string')
         .map(b => b.text).join('\n').trim();
     if (!text) throw new ApiError(502, 'Empty Claude response', 'PROVIDER_INCOMPLETE');
-    if (process.env.E2E_MODE === 'live') {
-        const reported = /^claude-[a-z0-9.-]{3,40}$/.test(data.model) ? data.model : 'unspecified';
-        console.log('Claude response', provider, reported);
-    }
     return text;
 }

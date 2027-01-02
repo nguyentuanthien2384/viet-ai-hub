@@ -118,7 +118,8 @@ test('missing Claude key does not leak credentials or silently select another pr
     const server = app.listen(0, '127.0.0.1');
     try {
         await new Promise(resolve => server.once('listening', resolve));
-        const res = await fetch(`http://127.0.0.1:${server.address().port}/health`);
+        const res = await fetch(`http://127.0.0.1:${server.address().port}/health`,
+            {headers: {'X-Hub-Service': process.env.HUB_SERVICE_TOKEN}});
         const health = await res.json();
         assert.equal(health.providers.chat, 'anthropic');
         assert.deepEqual(health.missing, ['ANTHROPIC_API_KEY']);
