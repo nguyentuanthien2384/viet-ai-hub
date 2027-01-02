@@ -18,11 +18,17 @@ updates:
     directory: /rag-service
     schedule:
       interval: weekly
+    # Ranges without a locked version cannot match a group's SemVer filter.
+    # Review the model library and OpenAI client upgrades separately from other packages.
+    open-pull-requests-limit: 1
     groups:
-      python-minor-patch:
+      python-requirements:
         applies-to: version-updates
         patterns: ["*"]
-        update-types: ["minor", "patch"]
+        exclude-patterns: ["sentence-transformers", "openai"]
+      python-ai-libraries:
+        applies-to: version-updates
+        patterns: ["sentence-transformers", "openai"]
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
